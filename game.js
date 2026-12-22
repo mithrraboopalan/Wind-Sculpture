@@ -69,6 +69,15 @@
     });
   }
 
+  function sfxFreeze() {
+    playTone(520, 210, 0.24, "sine", 0.09);
+    setTimeout(() => playTone(780, 320, 0.2, "triangle", 0.06), 60);
+  }
+
+  function sfxUnfreeze() {
+    playTone(240, 440, 0.16, "triangle", 0.06);
+  }
+
   muteBtn.addEventListener("click", () => {
     muted = !muted;
     muteBtn.textContent = muted ? "Sound: Off" : "Sound: On";
@@ -148,9 +157,18 @@
 
   // Solid slowly rotating foreground gears with safe gaps for player movement
   const rotatingGears = [
-    { x: 325, y: 555, r: 40, teeth: 10, speed: 0.42, spoke: 5 },
-    { x: 730, y: 285, r: 42, teeth: 10, speed: -0.36, spoke: 5 },
-    { x: 960, y: 325, r: 36, teeth: 9, speed: 0.4, spoke: 4 },
+    { x: 325, y: 555, r: 40, teeth: 10, speed: 0.42, spoke: 5, angle: 0 },
+    { x: 730, y: 285, r: 42, teeth: 10, speed: -0.36, spoke: 5, angle: 0 },
+    { x: 960, y: 325, r: 36, teeth: 9, speed: 0.4, spoke: 4, angle: 0 },
+  ];
+
+  // Shutter discs that temporarily freeze spinning gears when activated
+  const FREEZE_DURATION = 4.5;
+  const DISC_COOLDOWN = 1.5;
+  const initialShutterDiscs = [
+    { x: 255, y: 506, r: 18 },
+    { x: 525, y: 422, r: 18 },
+    { x: 890, y: 462, r: 18 },
   ];
 
   // Workshop decorative background gears (interlocking pairs)
@@ -203,6 +221,9 @@
   }));
 
   let gears = [];
+  let shutterDiscs = [];
+  let gearFreezeTimer = 0;
+  let pulseEffects = [];
   let particles = [];
   let player = {};
   let time = 0;
@@ -233,6 +254,16 @@
       collected: false,
       phase: i * 0.7,
     }));
+    shutterDiscs = initialShutterDiscs.map((d) => ({
+      x: d.x,
+      y: d.y,
+      r: d.r,
+      cooldown: 0,
+      spin: 0,
+    }));
+    for (const g of rotatingGears) g.angle = 0;
+    gearFreezeTimer = 0;
+    pulseEffects = [];
     particles = [];
     collected = 0;
     elapsed = 0;
@@ -262,6 +293,33 @@
   function update(dt) {
     time += dt;
     if (!won) elapsed += dt;
+
+    // Update gear freeze timer & rotating foreground gear angles
+    const wasFrozen = gearFreezeTimer > 0;
+    if (gearFreezeTimer > 0) {
+      gearFreezeTimer = Math.max(0, gearFreezeTimer - dt);
+      if (wasFrozen && gearFreezeTimer === 0) {
+        sfxUnfreeze();
+      }
+    } else {
+      for (const g of rotatingGears) {
+        g.angle += g.speed * dt;
+      }
+    }
+
+    // Update shutter disc cooldowns & subtle spin
+    for (const d of shutterDiscs) {
+      if (d.cooldown > 0) d.cooldown = Math.max(0, d.cooldown - dt);
+      d.spin += (gearFreezeTimer > 0 ? 0.2 : 1.1) * dt;
+    }
+
+    // Update expanding pulse rings
+    for (let i = pulseEffects.length - 1; i >= 0; i--) {
+      const p = pulseEffects[i];
+      p.r += 420 * dt;
+      p.life -= dt;
+      if (p.life <= 0) pulseEffects.splice(i, 1);
+    }
 
     // Update moving lift platform
     for (const p of platforms) {
@@ -417,8 +475,10 @@
           if (!wasGrounded && player.vy > 220) sfxLand();
           player.vy = 0;
           player.grounded = true;
-          // Gentle tangential carry from the gear's slow rotation
-          player.x += g.speed * g.r * 0.45 * dt;
+          // Gentle tangential carry from the gear's slow rotation (paused when frozen)
+          if (gearFreezeTimer <= 0) {
+            player.x += g.speed * g.r * 0.45 * dt;
+          }
         } else if (ny > 0.55 && player.vy < 0) {
           player.vy = 0;
         }
@@ -436,6 +496,20 @@
       cur.x += (prev.x - player.facing * 7 - cur.x) * Math.min(1, 18 * dt);
       cur.y += (prev.y + Math.sin(time * 8 + i) * 2.2 - cur.y) * Math.min(1, 18 * dt);
       if (player.inWind) cur.y -= 55 * dt;
+    }
+
+    // Activate shutter discs on touch to freeze spinning gears temporarily
+    for (const d of shutterDiscs) {
+      if (d.cooldown > 0) continue;
+      const dx = player.x + player.w / 2 - d.x;
+      const dy = player.y + player.h / 2 - d.y;
+      if (Math.hypot(dx, dy) < d.r + 18) {
+        gearFreezeTimer = FREEZE_DURATION;
+        d.cooldown = DISC_COOLDOWN + FREEZE_DURATION;
+        sfxFreeze();
+        pulseEffects.push({ x: d.x, y: d.y, r: d.r, life: 0.65, maxLife: 0.65 });
+        spawnSparks(d.x, d.y, "#7ce8df", 16);
+      }
     }
 
     // Collect brass gears
@@ -791,11 +865,17 @@
   }
 
   function drawRotatingGears() {
+    const frozen = gearFreezeTimer > 0;
     for (const g of rotatingGears) {
       // Subtle rim glow so interactive gears stand out from background gears
       const glow = ctx.createRadialGradient(g.x, g.y, g.r * 0.6, g.x, g.y, g.r + 18);
-      glow.addColorStop(0, "rgba(242, 203, 109, 0.22)");
-      glow.addColorStop(1, "rgba(242, 203, 109, 0)");
+      if (frozen) {
+        glow.addColorStop(0, "rgba(124, 232, 223, 0.32)");
+        glow.addColorStop(1, "rgba(124, 232, 223, 0)");
+      } else {
+        glow.addColorStop(0, "rgba(242, 203, 109, 0.22)");
+        glow.addColorStop(1, "rgba(242, 203, 109, 0)");
+      }
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(g.x, g.y, g.r + 18, 0, Math.PI * 2);
@@ -806,12 +886,97 @@
         g.y,
         g.r,
         g.teeth,
-        time * g.speed,
-        "#d9a441",
-        "#4a3110",
+        g.angle,
+        frozen ? "#8ec9c4" : "#d9a441",
+        frozen ? "#244a47" : "#4a3110",
         g.spoke,
         true
       );
+    }
+  }
+
+  function drawShutterDiscs() {
+    for (const d of shutterDiscs) {
+      const ready = d.cooldown <= 0;
+
+      // Soft aura
+      const aura = ctx.createRadialGradient(d.x, d.y, 4, d.x, d.y, d.r + 18);
+      aura.addColorStop(0, ready ? "rgba(124, 232, 223, 0.4)" : "rgba(124, 232, 223, 0.12)");
+      aura.addColorStop(1, "rgba(124, 232, 223, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r + 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outer brass bezel
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.beginPath();
+      ctx.arc(0, 0, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = ready ? "#2c5450" : "#26201b";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = ready ? "#7ce8df" : "#6b5a49";
+      ctx.stroke();
+
+      // Aperture / shutter blades inside the disc
+      ctx.rotate(d.spin);
+      ctx.strokeStyle = ready ? "#d9a441" : "#5e4e3e";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath();
+        ctx.moveTo(4, -d.r + 4);
+        ctx.lineTo(d.r - 5, 2);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fillStyle = ready ? "#f2cb6d" : "#6b5a49";
+      ctx.fill();
+      ctx.restore();
+
+      // Active freeze progress ring
+      if (gearFreezeTimer > 0 && d.cooldown > DISC_COOLDOWN) {
+        const frac = gearFreezeTimer / FREEZE_DURATION;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+        ctx.strokeStyle = "#7ce8df";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    }
+
+    // Expanding activation pulse rings
+    for (const p of pulseEffects) {
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.65;
+      ctx.strokeStyle = "#7ce8df";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle on-canvas indicator when gears are frozen
+    if (gearFreezeTimer > 0) {
+      ctx.save();
+      ctx.fillStyle = "rgba(22, 42, 40, 0.78)";
+      ctx.strokeStyle = "#7ce8df";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 115, 22, 230, 34, 17);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#baf7f1";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`GEARS FROZEN · ${gearFreezeTimer.toFixed(1)}s`, W / 2, 39);
+      ctx.restore();
     }
   }
 
@@ -955,6 +1120,7 @@
     drawUpdraft();
     drawPlatforms();
     drawRotatingGears();
+    drawShutterDiscs();
     drawGoal();
     drawCollectibleGears();
     drawPlayer();
