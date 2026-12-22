@@ -146,6 +146,13 @@
     },
   ];
 
+  // Solid slowly rotating foreground gears with safe gaps for player movement
+  const rotatingGears = [
+    { x: 325, y: 555, r: 40, teeth: 10, speed: 0.42, spoke: 5 },
+    { x: 730, y: 285, r: 42, teeth: 10, speed: -0.36, spoke: 5 },
+    { x: 960, y: 325, r: 36, teeth: 9, speed: 0.4, spoke: 4 },
+  ];
+
   // Workshop decorative background gears (interlocking pairs)
   const bgGears = [
     { x: 240, y: 230, r: 92, teeth: 14, speed: 0.32, color: "#7a5824", spoke: 5 },
@@ -386,6 +393,33 @@
           }
         } else if (player.vy < 0) {
           player.y = p.y + p.h;
+          player.vy = 0;
+        }
+      }
+    }
+
+    // Collide with slowly rotating foreground gears (safe gaps around each)
+    for (const g of rotatingGears) {
+      const pcx = player.x + player.w / 2;
+      const pcy = player.y + player.h / 2;
+      const dx = pcx - g.x;
+      const dy = pcy - g.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = g.r + 17; // player effective radius + gear rim
+      if (dist > 0 && dist < minDist) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const push = minDist - dist;
+        player.x += nx * push;
+        player.y += ny * push;
+        // Landing on top of the gear
+        if (ny < -0.55) {
+          if (!wasGrounded && player.vy > 220) sfxLand();
+          player.vy = 0;
+          player.grounded = true;
+          // Gentle tangential carry from the gear's slow rotation
+          player.x += g.speed * g.r * 0.45 * dt;
+        } else if (ny > 0.55 && player.vy < 0) {
           player.vy = 0;
         }
       }
@@ -756,6 +790,31 @@
     }
   }
 
+  function drawRotatingGears() {
+    for (const g of rotatingGears) {
+      // Subtle rim glow so interactive gears stand out from background gears
+      const glow = ctx.createRadialGradient(g.x, g.y, g.r * 0.6, g.x, g.y, g.r + 18);
+      glow.addColorStop(0, "rgba(242, 203, 109, 0.22)");
+      glow.addColorStop(1, "rgba(242, 203, 109, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, g.r + 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawGear(
+        g.x,
+        g.y,
+        g.r,
+        g.teeth,
+        time * g.speed,
+        "#d9a441",
+        "#4a3110",
+        g.spoke,
+        true
+      );
+    }
+  }
+
   function drawGoal() {
     const gx = goal.x + goal.w / 2;
     const gy = goal.y + goal.h;
@@ -895,6 +954,7 @@
     drawBackground();
     drawUpdraft();
     drawPlatforms();
+    drawRotatingGears();
     drawGoal();
     drawCollectibleGears();
     drawPlayer();
