@@ -316,26 +316,26 @@
       goal: { x: 594, y: 68, w: 92, h: 100 },
       platforms: [
         { x: 0, y: 650, w: 1280, h: 70, kind: "floor" },
-        // Lower elevated launch decks
-        { x: 65, y: 555, w: 155, h: 22, kind: "brass" },
-        { x: 295, y: 490, w: 165, h: 22, kind: "conveyor", beltSpeed: 140 },
-        { x: 545, y: 540, w: 185, h: 22, kind: "conveyor", beltSpeed: -135 },
-        { x: 810, y: 485, w: 160, h: 22, kind: "brass" },
+        // Lower elevated launch decks (narrower ledges, wider gaps)
+        { x: 60, y: 555, w: 130, h: 22, kind: "brass" },
+        { x: 295, y: 485, w: 145, h: 22, kind: "conveyor", beltSpeed: 150 },
+        { x: 550, y: 540, w: 160, h: 22, kind: "conveyor", beltSpeed: -145 },
+        { x: 820, y: 480, w: 135, h: 22, kind: "brass" },
         // Mid-high skywalk tiers
-        { x: 80, y: 345, w: 175, h: 22, kind: "conveyor", beltSpeed: 130 },
-        { x: 350, y: 300, w: 160, h: 22, kind: "brass" },
-        { x: 775, y: 300, w: 170, h: 22, kind: "conveyor", beltSpeed: -130 },
-        { x: 1000, y: 230, w: 165, h: 22, kind: "brass" },
-        // Summit Exit Gate platform
-        { x: 545, y: 168, w: 190, h: 26, kind: "brass" },
-        // Dual moving vertical storm lifts
+        { x: 75, y: 340, w: 150, h: 22, kind: "conveyor", beltSpeed: 145 },
+        { x: 355, y: 295, w: 135, h: 22, kind: "brass" },
+        { x: 785, y: 295, w: 150, h: 22, kind: "conveyor", beltSpeed: -145 },
+        { x: 1005, y: 225, w: 145, h: 22, kind: "brass" },
+        // Summit Final Exit Gate platform
+        { x: 555, y: 168, w: 170, h: 26, kind: "brass" },
+        // Dual faster moving vertical storm lifts
         {
-          x: 205, y: 420, w: 105, h: 20, kind: "lift",
-          baseY: 425, ampY: 68, speed: 1.3, phase: 0.2, prevY: 420,
+          x: 205, y: 420, w: 92, h: 20, kind: "lift",
+          baseY: 425, ampY: 74, speed: 1.55, phase: 0.2, prevY: 420,
         },
         {
-          x: 615, y: 355, w: 105, h: 20, kind: "lift",
-          baseY: 360, ampY: 75, speed: 1.4, phase: 1.9, prevY: 355,
+          x: 615, y: 355, w: 92, h: 20, kind: "lift",
+          baseY: 360, ampY: 82, speed: 1.65, phase: 1.9, prevY: 355,
         },
       ],
       rotatingGears: [
@@ -358,18 +358,20 @@
         { x: 860, y: 265, r: 18 },
       ],
       orbs: [
-        { x: 142, y: 510 },
+        { x: 125, y: 510 },
         { x: 255, y: 472 },
-        { x: 378, y: 410 },
-        { x: 635, y: 495 },
-        { x: 890, y: 440 },
+        { x: 368, y: 405 },
+        { x: 505, y: 445 },
+        { x: 630, y: 495 },
+        { x: 888, y: 435 },
         { x: 1145, y: 380 },
-        { x: 1082, y: 185 },
+        { x: 1078, y: 180 },
         { x: 860, y: 220 },
         { x: 755, y: 180 },
+        { x: 640, y: 280 },
         { x: 530, y: 180 },
-        { x: 430, y: 255 },
-        { x: 165, y: 265 },
+        { x: 422, y: 250 },
+        { x: 150, y: 265 },
       ],
     },
   ];
