@@ -1,0 +1,916 @@
+(() => {
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+
+  const W = canvas.width;  // 1280
+  const H = canvas.height; // 720
+
+  const gearCountEl = document.getElementById("gear-count");
+  const gearTotalEl = document.getElementById("gear-total");
+  const muteBtn = document.getElementById("mute-btn");
+  const restartBtn = document.getElementById("restart-btn");
+  const replayBtn = document.getElementById("replay-btn");
+  const overlayEl = document.getElementById("overlay");
+  const finalGearsEl = document.getElementById("final-gears");
+  const finalTimeEl = document.getElementById("final-time");
+
+  // --- Audio (subtle procedural Web Audio) ---
+  let audioCtx = null;
+  let muted = false;
+
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, endFreq, dur, type = "sine", vol = 0.08) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+    }
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  function sfxJump() {
+    playTone(190, 340, 0.12, "triangle", 0.08);
+  }
+
+  function sfxLand() {
+    playTone(120, 65, 0.08, "sine", 0.06);
+  }
+
+  function sfxGear() {
+    playTone(660, 880, 0.11, "triangle", 0.09);
+    setTimeout(() => playTone(990, 1320, 0.18, "sine", 0.07), 55);
+  }
+
+  function sfxWin() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, i) => {
+      setTimeout(() => playTone(n, n, 0.35, "triangle", 0.08), i * 95);
+    });
+  }
+
+  muteBtn.addEventListener("click", () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? "Sound: Off" : "Sound: On";
+  });
+
+  // --- Input ---
+  const keys = {
+    left: false,
+    right: false,
+    jump: false,
+    jumpPressed: false,
+  };
+
+  function setKey(code, down) {
+    if (code === "ArrowLeft" || code === "KeyA") keys.left = down;
+    if (code === "ArrowRight" || code === "KeyD") keys.right = down;
+    if (code === "ArrowUp" || code === "KeyW" || code === "Space") {
+      if (down && !keys.jump) keys.jumpPressed = true;
+      keys.jump = down;
+    }
+    if (down && code === "KeyR") {
+      resetLevel();
+    }
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+      e.preventDefault();
+    }
+    ensureAudio();
+    setKey(e.code, true);
+  });
+
+  window.addEventListener("keyup", (e) => {
+    setKey(e.code, false);
+  });
+
+  restartBtn.addEventListener("click", resetLevel);
+  replayBtn.addEventListener("click", resetLevel);
+
+  // --- Level 1: Windmill Workshop Data ---
+  const GRAVITY = 1550;
+  const MOVE_SPEED = 300;
+  const JUMP_VEL = -610;
+  const COYOTE_TIME = 0.12;
+  const JUMP_BUFFER = 0.12;
+
+  const platforms = [
+    // Workshop floor
+    { x: 0, y: 650, w: 1280, h: 70, kind: "floor" },
+    // Left timber step
+    { x: 90, y: 540, w: 200, h: 24, kind: "wood" },
+    // Mid-left brass catwalk
+    { x: 350, y: 455, w: 220, h: 22, kind: "brass" },
+    // Upper-left workbench shelf
+    { x: 110, y: 345, w: 210, h: 22, kind: "wood" },
+    // Center high walkway
+    { x: 430, y: 295, w: 250, h: 22, kind: "brass" },
+    // Mid-right platform above updraft
+    { x: 760, y: 495, w: 180, h: 22, kind: "wood" },
+    // Upper-right exit terrace
+    { x: 970, y: 245, w: 260, h: 26, kind: "brass" },
+    // Moving gear-driven lift platform
+    {
+      x: 785,
+      y: 350,
+      w: 145,
+      h: 20,
+      kind: "lift",
+      baseY: 365,
+      ampY: 78,
+      speed: 1.15,
+      phase: 0,
+      prevY: 350,
+    },
+  ];
+
+  // Workshop decorative background gears (interlocking pairs)
+  const bgGears = [
+    { x: 240, y: 230, r: 92, teeth: 14, speed: 0.32, color: "#7a5824", spoke: 5 },
+    { x: 358, y: 318, r: 58, teeth: 9, speed: -0.49, color: "#61441b", spoke: 4 },
+    { x: 650, y: 520, r: 105, teeth: 16, speed: 0.24, color: "#5e431c", spoke: 6 },
+    { x: 798, y: 585, r: 56, teeth: 9, speed: -0.42, color: "#7c5823", spoke: 4 },
+    { x: 1060, y: 440, r: 118, teeth: 18, speed: -0.22, color: "#694a1f", spoke: 6 },
+    { x: 1185, y: 312, r: 62, teeth: 10, speed: 0.39, color: "#805b24", spoke: 5 },
+    { x: 520, y: 170, r: 68, teeth: 11, speed: 0.36, color: "#73511f", spoke: 5 },
+    { x: 615, y: 110, r: 44, teeth: 7, speed: -0.56, color: "#8c6429", spoke: 4 },
+  ];
+
+  // Gentle wind updraft column powered by a floor fan
+  const updraft = { x: 605, y: 280, w: 115, h: 370, force: -1950 };
+
+  // Exit Windmill Arch
+  const goal = { x: 1095, y: 145, w: 92, h: 100 };
+
+  const initialGears = [
+    { x: 190, y: 495 },
+    { x: 460, y: 410 },
+    { x: 215, y: 300 },
+    { x: 555, y: 250 },
+    { x: 662, y: 390 },
+    { x: 850, y: 450 },
+    { x: 858, y: 250 },
+    { x: 1020, y: 200 },
+  ];
+
+  gearTotalEl.textContent = String(initialGears.length);
+
+  // Dust motes floating in sunlit window beams
+  const dust = Array.from({ length: 42 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * (H - 80),
+    r: 1.2 + Math.random() * 2.2,
+    vx: 10 + Math.random() * 18,
+    vy: -4 + Math.random() * 8,
+    a: 0.2 + Math.random() * 0.45,
+  }));
+
+  // Wind streaks inside the updraft
+  const windStreaks = Array.from({ length: 14 }, () => ({
+    x: updraft.x + 12 + Math.random() * (updraft.w - 24),
+    y: updraft.y + Math.random() * updraft.h,
+    len: 28 + Math.random() * 44,
+    speed: 190 + Math.random() * 150,
+  }));
+
+  let gears = [];
+  let particles = [];
+  let player = {};
+  let time = 0;
+  let elapsed = 0;
+  let won = false;
+  let collected = 0;
+
+  function resetLevel() {
+    player = {
+      x: 56,
+      y: 590,
+      w: 30,
+      h: 44,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      grounded: false,
+      coyote: 0,
+      jumpBuf: 0,
+      inWind: false,
+      scarf: Array.from({ length: 6 }, () => ({ x: 56, y: 604 })),
+    };
+    gears = initialGears.map((g, i) => ({
+      x: g.x,
+      y: g.y,
+      baseY: g.y,
+      r: 15,
+      collected: false,
+      phase: i * 0.7,
+    }));
+    particles = [];
+    collected = 0;
+    elapsed = 0;
+    won = false;
+    gearCountEl.textContent = "0";
+    overlayEl.classList.add("hidden");
+  }
+
+  function spawnSparks(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+      const spd = 70 + Math.random() * 160;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        life: 0.4 + Math.random() * 0.35,
+        maxLife: 0.75,
+        r: 2 + Math.random() * 2.5,
+        color,
+      });
+    }
+  }
+
+  // --- Update ---
+  function update(dt) {
+    time += dt;
+    if (!won) elapsed += dt;
+
+    // Update moving lift platform
+    for (const p of platforms) {
+      if (p.kind === "lift") {
+        p.prevY = p.y;
+        p.y = p.baseY + Math.sin(time * p.speed + p.phase) * p.ampY;
+      }
+    }
+
+    // Update dust
+    for (const d of dust) {
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      if (d.x > W + 10) d.x = -10;
+      if (d.y < 0) d.y = H - 80;
+      if (d.y > H - 80) d.y = 0;
+    }
+
+    // Update wind streaks
+    for (const s of windStreaks) {
+      s.y -= s.speed * dt;
+      if (s.y + s.len < updraft.y) {
+        s.y = updraft.y + updraft.h;
+        s.x = updraft.x + 12 + Math.random() * (updraft.w - 24);
+      }
+    }
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += 320 * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    if (won) return;
+
+    // Horizontal movement
+    const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const targetVx = dir * MOVE_SPEED;
+    const accel = player.grounded ? 18 : 11;
+    player.vx += (targetVx - player.vx) * Math.min(1, accel * dt);
+    if (dir !== 0) player.facing = dir;
+
+    // Jump buffer & coyote time
+    if (keys.jumpPressed) {
+      player.jumpBuf = JUMP_BUFFER;
+      keys.jumpPressed = false;
+    } else {
+      player.jumpBuf = Math.max(0, player.jumpBuf - dt);
+    }
+
+    if (player.grounded) {
+      player.coyote = COYOTE_TIME;
+    } else {
+      player.coyote = Math.max(0, player.coyote - dt);
+    }
+
+    if (player.jumpBuf > 0 && player.coyote > 0) {
+      player.vy = JUMP_VEL;
+      player.grounded = false;
+      player.coyote = 0;
+      player.jumpBuf = 0;
+      sfxJump();
+      spawnSparks(player.x + player.w / 2, player.y + player.h, "#d8c3a2", 6);
+    }
+
+    // Variable jump height
+    if (!keys.jump && player.vy < -220) {
+      player.vy += GRAVITY * 1.4 * dt;
+    }
+
+    // Check updraft zone
+    const cx = player.x + player.w / 2;
+    const cy = player.y + player.h / 2;
+    player.inWind =
+      cx > updraft.x &&
+      cx < updraft.x + updraft.w &&
+      cy > updraft.y &&
+      cy < updraft.y + updraft.h;
+
+    if (player.inWind) {
+      player.vy += updraft.force * dt;
+      if (player.vy < -320) player.vy = -320;
+    }
+
+    // Apply gravity
+    player.vy += GRAVITY * dt;
+    if (player.vy > 900) player.vy = 900;
+
+    // Move X & resolve
+    player.x += player.vx * dt;
+    if (player.x < 10) {
+      player.x = 10;
+      player.vx = 0;
+    }
+    if (player.x + player.w > W - 10) {
+      player.x = W - 10 - player.w;
+      player.vx = 0;
+    }
+
+    for (const p of platforms) {
+      if (rectsOverlap(player, p)) {
+        if (player.vx > 0) {
+          player.x = p.x - player.w;
+        } else if (player.vx < 0) {
+          player.x = p.x + p.w;
+        }
+        player.vx = 0;
+      }
+    }
+
+    // Move Y & resolve
+    const wasGrounded = player.grounded;
+    player.grounded = false;
+    player.y += player.vy * dt;
+
+    for (const p of platforms) {
+      if (rectsOverlap(player, p)) {
+        if (player.vy >= 0) {
+          player.y = p.y - player.h;
+          if (!wasGrounded && player.vy > 220) sfxLand();
+          player.vy = 0;
+          player.grounded = true;
+          if (p.kind === "lift") {
+            player.y += p.y - p.prevY;
+          }
+        } else if (player.vy < 0) {
+          player.y = p.y + p.h;
+          player.vy = 0;
+        }
+      }
+    }
+
+    // Update trailing scarf
+    const anchorX = player.x + player.w / 2 - player.facing * 4;
+    const anchorY = player.y + 18;
+    player.scarf[0].x = anchorX;
+    player.scarf[0].y = anchorY;
+    for (let i = 1; i < player.scarf.length; i++) {
+      const prev = player.scarf[i - 1];
+      const cur = player.scarf[i];
+      cur.x += (prev.x - player.facing * 7 - cur.x) * Math.min(1, 18 * dt);
+      cur.y += (prev.y + Math.sin(time * 8 + i) * 2.2 - cur.y) * Math.min(1, 18 * dt);
+      if (player.inWind) cur.y -= 55 * dt;
+    }
+
+    // Collect brass gears
+    for (const g of gears) {
+      if (g.collected) continue;
+      g.y = g.baseY + Math.sin(time * 3 + g.phase) * 5;
+      const dx = player.x + player.w / 2 - g.x;
+      const dy = player.y + player.h / 2 - g.y;
+      if (Math.hypot(dx, dy) < g.r + 20) {
+        g.collected = true;
+        collected += 1;
+        gearCountEl.textContent = String(collected);
+        sfxGear();
+        spawnSparks(g.x, g.y, "#f7d47c", 16);
+      }
+    }
+
+    // Reach exit arch
+    if (rectsOverlap(player, goal)) {
+      won = true;
+      sfxWin();
+      spawnSparks(goal.x + goal.w / 2, goal.y + goal.h / 2, "#f7d47c", 28);
+      finalGearsEl.textContent = `${collected} / ${gears.length}`;
+      finalTimeEl.textContent = `${elapsed.toFixed(1)}s`;
+      overlayEl.classList.remove("hidden");
+    }
+  }
+
+  function rectsOverlap(a, b) {
+    return (
+      a.x < b.x + b.w &&
+      a.x + a.w > b.x &&
+      a.y < b.y + b.h &&
+      a.y + a.h > b.y
+    );
+  }
+
+  // --- Rendering ---
+  function drawGear(x, y, radius, teeth, angle, fillColor, strokeColor, spokes = 5, innerHub = true) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    const outer = radius + Math.max(5, radius * 0.14);
+    const inner = radius - Math.max(3, radius * 0.05);
+    const step = (Math.PI * 2) / teeth;
+
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i * step;
+      const a1 = a0 + step * 0.22;
+      const a2 = a0 + step * 0.5;
+      const a3 = a0 + step * 0.72;
+      if (i === 0) ctx.moveTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+      else ctx.lineTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+      ctx.lineTo(Math.cos(a1) * outer, Math.sin(a1) * outer);
+      ctx.lineTo(Math.cos(a2) * outer, Math.sin(a2) * outer);
+      ctx.lineTo(Math.cos(a3) * inner, Math.sin(a3) * inner);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.5, radius * 0.04);
+    ctx.strokeStyle = strokeColor;
+    ctx.stroke();
+
+    // Inner cutout ring
+    const ringR = radius * 0.7;
+    if (ringR > 8) {
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = Math.max(1.5, radius * 0.06);
+      ctx.stroke();
+
+      // Spokes
+      ctx.lineWidth = Math.max(2, radius * 0.1);
+      for (let i = 0; i < spokes; i++) {
+        const sa = (Math.PI * 2 * i) / spokes;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(sa) * ringR, Math.sin(sa) * ringR);
+        ctx.strokeStyle = strokeColor;
+        ctx.stroke();
+      }
+    }
+
+    if (innerHub) {
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(4, radius * 0.22), 0, Math.PI * 2);
+      ctx.fillStyle = strokeColor;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(2, radius * 0.09), 0, Math.PI * 2);
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawBackground() {
+    // Warm workshop wall gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, "#2f2318");
+    bgGrad.addColorStop(0.55, "#231a12");
+    bgGrad.addColorStop(1, "#18110c");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle timber wainscoting / vertical planks
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.2)";
+    ctx.lineWidth = 2;
+    for (let x = 0; x < W; x += 64) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+
+    // Large arched workshop window with spinning windmill sails outside
+    const winX = 640;
+    const winY = 235;
+    const winR = 165;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(winX, winY, winR, Math.PI, 0);
+    ctx.lineTo(winX + winR, 520);
+    ctx.lineTo(winX - winR, 520);
+    ctx.closePath();
+    ctx.clip();
+
+    // Golden afternoon sky outside the window
+    const skyGrad = ctx.createLinearGradient(0, 70, 0, 520);
+    skyGrad.addColorStop(0, "#f2c679");
+    skyGrad.addColorStop(0.6, "#d9924c");
+    skyGrad.addColorStop(1, "#7d4c2d");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(winX - winR, 60, winR * 2, 470);
+
+    // Giant exterior windmill sails rotating slowly
+    ctx.save();
+    ctx.translate(winX, winY + 25);
+    ctx.rotate(time * 0.28);
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      // Timber spar
+      ctx.fillStyle = "#3a2515";
+      ctx.fillRect(-6, -230, 12, 230);
+      // Sail lattice
+      ctx.fillStyle = "rgba(255, 240, 205, 0.55)";
+      ctx.fillRect(8, -220, 44, 165);
+      ctx.strokeStyle = "#3a2515";
+      ctx.lineWidth = 2;
+      for (let y = -220; y <= -55; y += 28) {
+        ctx.beginPath();
+        ctx.moveTo(6, y);
+        ctx.lineTo(52, y);
+        ctx.stroke();
+      }
+      ctx.strokeRect(8, -220, 44, 165);
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.fillStyle = "#2d1d11";
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+
+    // Window frame & mullions
+    ctx.save();
+    ctx.strokeStyle = "#4d3824";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(winX, winY, winR, Math.PI, 0);
+    ctx.lineTo(winX + winR, 520);
+    ctx.lineTo(winX - winR, 520);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(winX, winY - winR);
+    ctx.lineTo(winX, 520);
+    ctx.moveTo(winX - winR, 290);
+    ctx.lineTo(winX + winR, 290);
+    ctx.moveTo(winX - winR, 410);
+    ctx.lineTo(winX + winR, 410);
+    ctx.stroke();
+    ctx.restore();
+
+    // Diagonal sunlit shafts
+    ctx.save();
+    const beamGrad = ctx.createLinearGradient(winX - 80, 120, winX + 260, H);
+    beamGrad.addColorStop(0, "rgba(255, 224, 150, 0.14)");
+    beamGrad.addColorStop(1, "rgba(255, 224, 150, 0)");
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(winX - 140, 140);
+    ctx.lineTo(winX + 120, 140);
+    ctx.lineTo(winX + 390, H);
+    ctx.lineTo(winX + 30, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Interlocking brass background gears
+    for (const g of bgGears) {
+      drawGear(
+        g.x,
+        g.y,
+        g.r,
+        g.teeth,
+        time * g.speed,
+        g.color,
+        "#362512",
+        g.spoke
+      );
+    }
+
+    // Structural wooden rafters across ceiling & pillars
+    ctx.fillStyle = "#362517";
+    ctx.fillRect(0, 0, W, 26);
+    ctx.fillRect(0, 0, 22, H);
+    ctx.fillRect(W - 22, 0, 22, H);
+    ctx.fillRect(390, 0, 18, H - 70);
+    ctx.fillRect(910, 0, 18, H - 70);
+
+    // Subtle rivets on pillars
+    ctx.fillStyle = "#8c672b";
+    for (let y = 50; y < H - 80; y += 90) {
+      ctx.beginPath();
+      ctx.arc(399, y, 3, 0, Math.PI * 2);
+      ctx.arc(919, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Floating dust motes
+    for (const d of dust) {
+      ctx.fillStyle = `rgba(255, 230, 170, ${d.a})`;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawUpdraft() {
+    // Soft glowing breeze column
+    const grad = ctx.createLinearGradient(0, updraft.y + updraft.h, 0, updraft.y);
+    grad.addColorStop(0, "rgba(180, 230, 220, 0.22)");
+    grad.addColorStop(0.6, "rgba(180, 230, 220, 0.08)");
+    grad.addColorStop(1, "rgba(180, 230, 220, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(updraft.x, updraft.y, updraft.w, updraft.h);
+
+    // Animated rising wind streaks
+    ctx.strokeStyle = "rgba(220, 248, 242, 0.38)";
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    for (const s of windStreaks) {
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x, s.y - s.len);
+      ctx.stroke();
+    }
+
+    // Floor brass fan grille housing
+    const fx = updraft.x - 6;
+    const fy = 638;
+    const fw = updraft.w + 12;
+    ctx.fillStyle = "#4d3820";
+    ctx.fillRect(fx, fy, fw, 14);
+    ctx.fillStyle = "#c9973b";
+    ctx.fillRect(fx + 6, fy + 2, fw - 12, 4);
+    // Spinning blades glimpse
+    for (let i = 0; i < 4; i++) {
+      const bx = fx + 18 + ((i * 28 + time * 140) % (fw - 36));
+      ctx.fillStyle = "#2b1d12";
+      ctx.fillRect(bx, fy + 6, 10, 6);
+    }
+  }
+
+  function drawPlatforms() {
+    for (const p of platforms) {
+      if (p.kind === "floor") {
+        const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        g.addColorStop(0, "#5c4028");
+        g.addColorStop(0.25, "#422d1c");
+        g.addColorStop(1, "#24180f");
+        ctx.fillStyle = g;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = "#9c7432";
+        ctx.fillRect(p.x, p.y, p.w, 4);
+      } else if (p.kind === "wood") {
+        // Timber brackets underneath
+        ctx.fillStyle = "#3a2718";
+        ctx.fillRect(p.x + 14, p.y + p.h, 12, 16);
+        ctx.fillRect(p.x + p.w - 26, p.y + p.h, 12, 16);
+        const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        g.addColorStop(0, "#8f6239");
+        g.addColorStop(1, "#54371e");
+        ctx.fillStyle = g;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeStyle = "#2e1c0e";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+        // Brass corner rivets
+        ctx.fillStyle = "#e0b354";
+        ctx.beginPath();
+        ctx.arc(p.x + 10, p.y + p.h / 2, 2.8, 0, Math.PI * 2);
+        ctx.arc(p.x + p.w - 10, p.y + p.h / 2, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === "brass") {
+        const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        g.addColorStop(0, "#d9a94e");
+        g.addColorStop(0.45, "#a67628");
+        g.addColorStop(1, "#5e3f13");
+        ctx.fillStyle = g;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeStyle = "#3b260c";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+        // Rivet strip
+        ctx.fillStyle = "#f5d78e";
+        for (let rx = p.x + 16; rx < p.x + p.w - 10; rx += 32) {
+          ctx.beginPath();
+          ctx.arc(rx, p.y + p.h / 2, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (p.kind === "lift") {
+        // Vertical brass guide chain
+        ctx.strokeStyle = "rgba(195, 148, 62, 0.5)";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(p.x + p.w / 2, 160);
+        ctx.lineTo(p.x + p.w / 2, p.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Lift carriage
+        const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        g.addColorStop(0, "#f0c869");
+        g.addColorStop(1, "#8f631f");
+        ctx.fillStyle = g;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.strokeStyle = "#3b260c";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+        // Tiny side wheel
+        drawGear(p.x + p.w / 2, p.y + p.h + 2, 11, 8, time * 2.2, "#c9973b", "#3b260c", 3, true);
+      }
+    }
+  }
+
+  function drawGoal() {
+    const gx = goal.x + goal.w / 2;
+    const gy = goal.y + goal.h;
+
+    // Warm beacon glow
+    const glow = ctx.createRadialGradient(gx, gy - 48, 8, gx, gy - 48, 72);
+    glow.addColorStop(0, "rgba(255, 224, 130, 0.5)");
+    glow.addColorStop(1, "rgba(255, 224, 130, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(gx, gy - 48, 72, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brass arch frame
+    ctx.save();
+    ctx.strokeStyle = "#e0b14c";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(gx, goal.y + 46, 40, Math.PI, 0);
+    ctx.lineTo(gx + 40, gy);
+    ctx.lineTo(gx - 40, gy);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Spinning windmill crest atop arch
+    drawGear(gx, goal.y + 2, 18, 10, time * 1.4, "#f2cb6d", "#5e3e12", 4, true);
+
+    // Label
+    ctx.fillStyle = "#f5ebd6";
+    ctx.font = "bold 11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("EXIT", gx, goal.y + 62);
+    ctx.restore();
+  }
+
+  function drawCollectibleGears() {
+    for (const g of gears) {
+      if (g.collected) continue;
+      // Soft halo
+      const glow = ctx.createRadialGradient(g.x, g.y, 4, g.x, g.y, 28);
+      glow.addColorStop(0, "rgba(247, 212, 124, 0.5)");
+      glow.addColorStop(1, "rgba(247, 212, 124, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, 28, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawGear(
+        g.x,
+        g.y,
+        g.r,
+        8,
+        time * 2.1 + g.phase,
+        "#f2cb6d",
+        "#6e4914",
+        4,
+        true
+      );
+    }
+  }
+
+  function drawPlayer() {
+    // Trailing teal scarf
+    ctx.save();
+    ctx.strokeStyle = "#48a999";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    player.scarf.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.stroke();
+    ctx.restore();
+
+    const cx = player.x + player.w / 2;
+    const bob = player.grounded && Math.abs(player.vx) > 20 ? Math.sin(time * 16) * 2.2 : 0;
+
+    // Legs
+    ctx.fillStyle = "#2b1d14";
+    const step = player.grounded && Math.abs(player.vx) > 20 ? Math.sin(time * 16) * 5 : 0;
+    ctx.fillRect(cx - 8 + step, player.y + 30, 6, 14);
+    ctx.fillRect(cx + 2 - step, player.y + 30, 6, 14);
+
+    // Coat / torso
+    ctx.fillStyle = "#b85c38";
+    ctx.beginPath();
+    ctx.roundRect(player.x + 3, player.y + 16 + bob, player.w - 6, 20, 6);
+    ctx.fill();
+    ctx.strokeStyle = "#422114";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Brass belt buckle
+    ctx.fillStyle = "#f2cb6d";
+    ctx.fillRect(cx - 3, player.y + 29 + bob, 6, 4);
+
+    // Head
+    ctx.fillStyle = "#f0d3b4";
+    ctx.beginPath();
+    ctx.arc(cx, player.y + 10 + bob, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#5c3b22";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Workshop cap & brass goggles
+    ctx.fillStyle = "#3f2e21";
+    ctx.beginPath();
+    ctx.arc(cx, player.y + 7 + bob, 11.5, Math.PI, 0);
+    ctx.fill();
+    const gogX = cx + player.facing * 4;
+    ctx.fillStyle = "#e8bc58";
+    ctx.beginPath();
+    ctx.arc(gogX, player.y + 9 + bob, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#88dce0";
+    ctx.beginPath();
+    ctx.arc(gogX, player.y + 9 + bob, 2.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawParticles() {
+    for (const pt of particles) {
+      const alpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function render() {
+    drawBackground();
+    drawUpdraft();
+    drawPlatforms();
+    drawGoal();
+    drawCollectibleGears();
+    drawPlayer();
+    drawParticles();
+  }
+
+  // --- Main loop ---
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  resetLevel();
+  requestAnimationFrame(loop);
+})();
