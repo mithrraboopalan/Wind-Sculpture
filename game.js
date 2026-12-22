@@ -123,10 +123,10 @@
   restartBtn.addEventListener("click", resetLevel);
   replayBtn.addEventListener("click", resetLevel);
   levelBtn.addEventListener("click", () => {
-    loadLevel(currentLevel === 0 ? 1 : 0);
+    loadLevel((currentLevel + 1) % levels.length);
   });
   nextBtn.addEventListener("click", () => {
-    loadLevel(currentLevel === 0 ? 1 : 0);
+    loadLevel((currentLevel + 1) % levels.length);
   });
 
   // --- Level Definitions ---
@@ -253,6 +253,56 @@
         { x: 225, y: 185 },
       ],
     },
+    {
+      badge: "LEVEL 3",
+      title: "Wind-Powered Factory",
+      theme: "windfactory",
+      spawn: { x: 56, y: 590 },
+      updraft: { x: 575, y: 210, w: 130, h: 440, force: -2050 },
+      goal: { x: 1095, y: 130, w: 92, h: 100 },
+      platforms: [
+        { x: 0, y: 650, w: 1280, h: 70, kind: "floor" },
+        // Multiple alternating conveyor belt platforms
+        { x: 110, y: 560, w: 205, h: 22, kind: "conveyor", beltSpeed: 135 },
+        { x: 355, y: 485, w: 195, h: 22, kind: "conveyor", beltSpeed: -120 },
+        { x: 745, y: 540, w: 215, h: 22, kind: "conveyor", beltSpeed: -135 },
+        { x: 990, y: 450, w: 195, h: 22, kind: "conveyor", beltSpeed: 115 },
+        { x: 145, y: 355, w: 215, h: 22, kind: "conveyor", beltSpeed: 125 },
+        { x: 740, y: 325, w: 210, h: 22, kind: "conveyor", beltSpeed: -125 },
+        // Turbine gallery bridges
+        { x: 400, y: 255, w: 165, h: 22, kind: "brass" },
+        { x: 985, y: 230, w: 245, h: 26, kind: "brass" },
+      ],
+      rotatingGears: [
+        { x: 350, y: 585, r: 36, teeth: 9, speed: 0.96, spoke: 4, angle: 0 },
+        { x: 390, y: 330, r: 38, teeth: 10, speed: -0.94, spoke: 5, angle: 0 },
+        { x: 955, y: 295, r: 36, teeth: 9, speed: 1.0, spoke: 4, angle: 0 },
+      ],
+      bgGears: [
+        { x: 260, y: 220, r: 108, teeth: 16, speed: 0.34, color: "#2d5554", spoke: 6 },
+        { x: 408, y: 290, r: 64, teeth: 10, speed: -0.52, color: "#5e4a2b", spoke: 4 },
+        { x: 640, y: 420, r: 122, teeth: 18, speed: -0.26, color: "#264647", spoke: 6 },
+        { x: 990, y: 205, r: 98, teeth: 15, speed: 0.38, color: "#325c59", spoke: 5 },
+        { x: 1120, y: 320, r: 58, teeth: 9, speed: -0.6, color: "#664c28", spoke: 4 },
+      ],
+      shutterDiscs: [
+        { x: 200, y: 525, r: 18 },
+        { x: 250, y: 320, r: 18 },
+        { x: 845, y: 290, r: 18 },
+      ],
+      orbs: [
+        { x: 265, y: 515 },
+        { x: 455, y: 440 },
+        { x: 640, y: 495 },
+        { x: 855, y: 495 },
+        { x: 1090, y: 405 },
+        { x: 640, y: 345 },
+        { x: 255, y: 310 },
+        { x: 480, y: 210 },
+        { x: 845, y: 280 },
+        { x: 1030, y: 185 },
+      ],
+    },
   ];
 
   let currentLevel = 0;
@@ -279,8 +329,9 @@
 
     levelBadgeEl.textContent = lvl.badge;
     levelTitleEl.textContent = lvl.title;
-    levelBtn.textContent = idx === 0 ? "Go to Level 2" : "Back to Level 1";
-    nextBtn.textContent = idx === 0 ? "Next Level" : "Play Level 1";
+    const nextNum = ((idx + 1) % levels.length) + 1;
+    levelBtn.textContent = `Go to Level ${nextNum}`;
+    nextBtn.textContent = idx < levels.length - 1 ? "Next Level" : "Play Level 1";
     gearTotalEl.textContent = String(initialGears.length);
   }
 
@@ -714,6 +765,88 @@
   }
 
   function drawBackground() {
+    if (theme === "windfactory") {
+      // Airy teal-slate & copper wind-powered factory atrium
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, "#1c3336");
+      bgGrad.addColorStop(0.55, "#152629");
+      bgGrad.addColorStop(1, "#101a1c");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Louvered wind vent bays streaming turquoise airlight
+      for (const vx of [130, 515, 920]) {
+        const ventGrad = ctx.createLinearGradient(0, 28, 0, 420);
+        ventGrad.addColorStop(0, "rgba(124, 232, 223, 0.2)");
+        ventGrad.addColorStop(1, "rgba(124, 232, 223, 0)");
+        ctx.fillStyle = ventGrad;
+        ctx.fillRect(vx, 28, 220, 400);
+
+        ctx.strokeStyle = "#2b4f52";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(vx, 28, 220, 125);
+        for (let ly = 50; ly < 148; ly += 22) {
+          ctx.beginPath();
+          ctx.moveTo(vx + 6, ly);
+          ctx.lineTo(vx + 214, ly);
+          ctx.stroke();
+        }
+      }
+
+      // Twin spinning wind turbine rotors driving the factory
+      for (const tx of [240, 1030]) {
+        ctx.save();
+        ctx.translate(tx, 165);
+        ctx.rotate(time * 0.65 * (tx < 600 ? 1 : -1));
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.fillStyle = "rgba(186, 247, 241, 0.16)";
+          ctx.beginPath();
+          ctx.moveTo(0, -10);
+          ctx.lineTo(135, -24);
+          ctx.lineTo(145, 8);
+          ctx.lineTo(0, 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "#5c8c89";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.fillStyle = "#b58536";
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Copper drive shafts connecting the turbines
+      ctx.fillStyle = "#7a542d";
+      ctx.fillRect(0, 160, W, 10);
+      ctx.fillStyle = "#b5844d";
+      ctx.fillRect(0, 162, W, 3);
+
+      // Background bronze & teal gears
+      for (const g of bgGears) {
+        drawGear(g.x, g.y, g.r, g.teeth, time * g.speed, g.color, "#101c1e", g.spoke);
+      }
+
+      // Structural columns
+      ctx.fillStyle = "#20383b";
+      ctx.fillRect(0, 0, W, 26);
+      ctx.fillRect(0, 0, 22, H);
+      ctx.fillRect(W - 22, 0, 22, H);
+      ctx.fillRect(390, 0, 16, H - 70);
+      ctx.fillRect(890, 0, 16, H - 70);
+
+      for (const d of dust) {
+        ctx.fillStyle = `rgba(186, 247, 241, ${d.a * 0.75})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return;
+    }
+
     if (theme === "factory") {
       // Industrial slate-steel gear factory backdrop
       const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
