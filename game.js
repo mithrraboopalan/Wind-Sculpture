@@ -365,6 +365,14 @@
   let shutterActivationCount = 0;
   let conveyorReverseToast = 0;
   let pulseEffects = [];
+  let windGustDir = 1;       // +1 right, -1 left
+  let windGustStrength = 0;  // 0 (calm) to 1 (full gust)
+  const gustStreaks = Array.from({ length: 18 }, () => ({
+    x: Math.random() * W,
+    y: 40 + Math.random() * (H - 120),
+    len: 55 + Math.random() * 90,
+    speed: 380 + Math.random() * 260,
+  }));
   let particles = [];
   let player = {};
   let time = 0;
@@ -456,6 +464,33 @@
     }
     if (conveyorReverseToast > 0) {
       conveyorReverseToast = Math.max(0, conveyorReverseToast - dt);
+    }
+
+    // Periodic horizontal wind gusts (every ~7s, alternating left/right)
+    const cycleLen = 7.0;
+    const cycleIdx = Math.floor(time / cycleLen);
+    const cyclePos = time % cycleLen;
+    windGustDir = cycleIdx % 2 === 0 ? 1 : -1;
+    if (cyclePos >= 2.2 && cyclePos <= 5.0) {
+      // Smooth ramp in and out
+      const t = (cyclePos - 2.2) / 2.8;
+      windGustStrength = Math.sin(t * Math.PI);
+    } else {
+      windGustStrength = 0;
+    }
+
+    // Move horizontal wind gust streaks
+    if (windGustStrength > 0.05) {
+      for (const s of gustStreaks) {
+        s.x += windGustDir * s.speed * (0.5 + windGustStrength) * dt;
+        if (s.x > W + 120) {
+          s.x = -120;
+          s.y = 40 + Math.random() * (H - 120);
+        } else if (s.x < -120) {
+          s.x = W + 120;
+          s.y = 40 + Math.random() * (H - 120);
+        }
+      }
     }
 
     // Update shutter disc cooldowns & subtle spin
@@ -559,6 +594,11 @@
       if (player.vy < -320) player.vy = -320;
     }
 
+    // Horizontal wind gust pushes player while airborne (jumping between platforms)
+    if (!player.grounded && windGustStrength > 0.05) {
+      player.vx += windGustDir * windGustStrength * 260 * dt;
+    }
+
     // Apply gravity
     player.vy += GRAVITY * dt;
     if (player.vy > 900) player.vy = 900;
@@ -649,6 +689,7 @@
       cur.x += (prev.x - player.facing * 7 - cur.x) * Math.min(1, 18 * dt);
       cur.y += (prev.y + Math.sin(time * 8 + i) * 2.2 - cur.y) * Math.min(1, 18 * dt);
       if (player.inWind) cur.y -= 55 * dt;
+      if (windGustStrength > 0.05) cur.x += windGustDir * windGustStrength * 95 * dt;
     }
 
     // Activate shutter discs on touch to freeze spinning gears temporarily
@@ -1552,9 +1593,43 @@
     ctx.globalAlpha = 1;
   }
 
+  function drawWindGusts() {
+    if (windGustStrength <= 0.05) return;
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(210, 245, 242, ${windGustStrength * 0.32})`;
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    for (const s of gustStreaks) {
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x + windGustDir * s.len, s.y);
+      ctx.stroke();
+    }
+
+    // Compact wind gust direction indicator pill in top-left corner
+    const label = windGustDir > 0 ? "WIND GUST  →" : "←  WIND GUST";
+    ctx.globalAlpha = Math.min(1, windGustStrength * 1.3);
+    ctx.fillStyle = "rgba(22, 42, 44, 0.78)";
+    ctx.strokeStyle = "#7ce8df";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(36, 36, 138, 28, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#baf7f1";
+    ctx.font = "bold 11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, 105, 50);
+    ctx.restore();
+  }
+
   function render() {
     drawBackground();
     drawUpdraft();
+    drawWindGusts();
     drawPlatforms();
     drawRotatingGears();
     drawShutterDiscs();
