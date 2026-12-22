@@ -407,10 +407,12 @@
         },
       ],
       rotatingGears: [
-        { x: 515, y: 520, r: 38, teeth: 10, speed: 1.8, spoke: 5, angle: 0 },
-        { x: 765, y: 520, r: 38, teeth: 10, speed: -1.8, spoke: 5, angle: 0 },
-        { x: 520, y: 295, r: 34, teeth: 9, speed: -2.0, spoke: 4, angle: 0 },
-        { x: 760, y: 295, r: 34, teeth: 9, speed: 2.0, spoke: 4, angle: 0 },
+        { x: 515, y: 520, r: 38, teeth: 10, speed: 2.25, spoke: 5, angle: 0 },
+        { x: 765, y: 520, r: 38, teeth: 10, speed: -2.25, spoke: 5, angle: 0 },
+        { x: 520, y: 295, r: 34, teeth: 9, speed: -2.4, spoke: 4, angle: 0 },
+        { x: 760, y: 295, r: 34, teeth: 9, speed: 2.4, spoke: 4, angle: 0 },
+        { x: 280, y: 405, r: 32, teeth: 8, speed: 2.15, spoke: 4, angle: 0 },
+        { x: 1000, y: 405, r: 32, teeth: 8, speed: -2.15, spoke: 4, angle: 0 },
       ],
       bgGears: [
         { x: 640, y: 380, r: 168, teeth: 24, speed: 0.14, color: "#5e431c", spoke: 8 },
@@ -421,6 +423,7 @@
         { x: 395, y: 458, r: 18 },
         { x: 885, y: 458, r: 18 },
         { x: 640, y: 365, r: 18 },
+        { x: 192, y: 310, r: 18 },
       ],
       orbs: [
         { x: 155, y: 505 },
@@ -612,26 +615,26 @@
     if (windLullTimer > 0) {
       windLullTimer = Math.max(0, windLullTimer - dt);
       if (windLullTimer === 0) {
-        nextLullTimer = 8 + Math.random() * 6;
+        nextLullTimer = (theme === "celestial" ? 5 : 8) + Math.random() * 6;
       }
     } else {
       nextLullTimer -= dt;
       if (nextLullTimer <= 0) {
-        windLullTimer = 3.0 + Math.random() * 2.0;
+        windLullTimer = (theme === "celestial" ? 2.2 : 3.0) + Math.random() * 2.2;
       }
     }
     const targetWindPower = windLullTimer > 0 ? 0.35 : 1.0;
     windPower += (targetWindPower - windPower) * Math.min(1, 3.5 * dt);
 
-    // Periodic horizontal wind gusts (every ~7s, alternating left/right)
-    const cycleLen = 7.0;
+    // Periodic horizontal wind gusts (unpredictable surge in Celestial Foundry)
+    const cycleLen = theme === "celestial" ? 5.2 : 7.0;
     const cycleIdx = Math.floor(time / cycleLen);
     const cyclePos = time % cycleLen;
     windGustDir = cycleIdx % 2 === 0 ? 1 : -1;
-    if (cyclePos >= 2.2 && cyclePos <= 5.0) {
-      // Smooth ramp in and out
-      const t = (cyclePos - 2.2) / 2.8;
-      windGustStrength = Math.sin(t * Math.PI);
+    if (cyclePos >= 1.8 && cyclePos <= cycleLen - 1.2) {
+      const t = (cyclePos - 1.8) / (cycleLen - 3.0);
+      const jitter = theme === "celestial" ? 0.75 + 0.45 * Math.sin(time * 3.7) : 1.0;
+      windGustStrength = Math.max(0, Math.min(1.25, Math.sin(t * Math.PI) * jitter));
     } else {
       windGustStrength = 0;
     }
