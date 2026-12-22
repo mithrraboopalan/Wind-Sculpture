@@ -512,7 +512,7 @@
       }
     }
 
-    // Collect brass gears
+    // Collect wind orbs
     for (const g of gears) {
       if (g.collected) continue;
       g.y = g.baseY + Math.sin(time * 3 + g.phase) * 5;
@@ -523,12 +523,17 @@
         collected += 1;
         gearCountEl.textContent = String(collected);
         sfxGear();
-        spawnSparks(g.x, g.y, "#f7d47c", 16);
+        spawnSparks(g.x, g.y, "#f7e29a", 16);
+        if (collected === gears.length) {
+          sfxUnfreeze();
+          spawnSparks(goal.x + goal.w / 2, goal.y + goal.h / 2, "#7ce8df", 24);
+        }
       }
     }
 
-    // Reach exit arch
-    if (rectsOverlap(player, goal)) {
+    // Reach unlocked exit gate
+    const gateOpen = collected >= gears.length;
+    if (gateOpen && rectsOverlap(player, goal)) {
       won = true;
       sfxWin();
       spawnSparks(goal.x + goal.w / 2, goal.y + goal.h / 2, "#f7d47c", 28);
@@ -983,19 +988,26 @@
   function drawGoal() {
     const gx = goal.x + goal.w / 2;
     const gy = goal.y + goal.h;
+    const gateOpen = collected >= gears.length;
 
     // Warm beacon glow
-    const glow = ctx.createRadialGradient(gx, gy - 48, 8, gx, gy - 48, 72);
-    glow.addColorStop(0, "rgba(255, 224, 130, 0.5)");
-    glow.addColorStop(1, "rgba(255, 224, 130, 0)");
+    const glow = ctx.createRadialGradient(gx, gy - 48, 8, gx, gy - 48, gateOpen ? 82 : 62);
+    if (gateOpen) {
+      glow.addColorStop(0, "rgba(124, 232, 223, 0.52)");
+      glow.addColorStop(0.5, "rgba(255, 224, 130, 0.25)");
+      glow.addColorStop(1, "rgba(255, 224, 130, 0)");
+    } else {
+      glow.addColorStop(0, "rgba(255, 190, 100, 0.25)");
+      glow.addColorStop(1, "rgba(255, 190, 100, 0)");
+    }
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(gx, gy - 48, 72, 0, Math.PI * 2);
+    ctx.arc(gx, gy - 48, gateOpen ? 82 : 62, 0, Math.PI * 2);
     ctx.fill();
 
     // Brass arch frame
     ctx.save();
-    ctx.strokeStyle = "#e0b14c";
+    ctx.strokeStyle = gateOpen ? "#7ce8df" : "#c79a42";
     ctx.lineWidth = 8;
     ctx.beginPath();
     ctx.arc(gx, goal.y + 46, 40, Math.PI, 0);
@@ -1004,14 +1016,37 @@
     ctx.closePath();
     ctx.stroke();
 
+    // Locked brass gate bars (hidden once all orbs are collected)
+    if (!gateOpen) {
+      ctx.strokeStyle = "#8c6528";
+      ctx.lineWidth = 4;
+      for (let bx = -24; bx <= 24; bx += 16) {
+        ctx.beginPath();
+        ctx.moveTo(gx + bx, goal.y + 22);
+        ctx.lineTo(gx + bx, gy);
+        ctx.stroke();
+      }
+      ctx.strokeRect(gx - 38, goal.y + 52, 76, 8);
+    }
+
     // Spinning windmill crest atop arch
-    drawGear(gx, goal.y + 2, 18, 10, time * 1.4, "#f2cb6d", "#5e3e12", 4, true);
+    drawGear(
+      gx,
+      goal.y + 2,
+      18,
+      10,
+      time * (gateOpen ? 2.2 : 0.6),
+      gateOpen ? "#baf7f1" : "#f2cb6d",
+      gateOpen ? "#24544f" : "#5e3e12",
+      4,
+      true
+    );
 
     // Label
-    ctx.fillStyle = "#f5ebd6";
+    ctx.fillStyle = gateOpen ? "#baf7f1" : "#f5ebd6";
     ctx.font = "bold 11px Segoe UI, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("EXIT", gx, goal.y + 62);
+    ctx.fillText(gateOpen ? "EXIT OPEN" : `${collected}/${gears.length} ORBS`, gx, goal.y + 66);
     ctx.restore();
   }
 
@@ -1019,25 +1054,35 @@
     for (const g of gears) {
       if (g.collected) continue;
       // Soft halo
-      const glow = ctx.createRadialGradient(g.x, g.y, 4, g.x, g.y, 28);
-      glow.addColorStop(0, "rgba(247, 212, 124, 0.5)");
+      const glow = ctx.createRadialGradient(g.x, g.y, 4, g.x, g.y, 30);
+      glow.addColorStop(0, "rgba(255, 232, 150, 0.55)");
+      glow.addColorStop(0.55, "rgba(124, 232, 223, 0.2)");
       glow.addColorStop(1, "rgba(247, 212, 124, 0)");
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(g.x, g.y, 28, 0, Math.PI * 2);
+      ctx.arc(g.x, g.y, 30, 0, Math.PI * 2);
       ctx.fill();
 
-      drawGear(
-        g.x,
-        g.y,
-        g.r,
-        8,
-        time * 2.1 + g.phase,
-        "#f2cb6d",
-        "#6e4914",
-        4,
-        true
-      );
+      // Orbiting brass ring
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      ctx.rotate(time * 2.4 + g.phase);
+      ctx.strokeStyle = "rgba(242, 203, 109, 0.75)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 17, 7, 0.4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Luminous orb core
+      const orbGrad = ctx.createRadialGradient(-4, -4, 2, 0, 0, 12);
+      orbGrad.addColorStop(0, "#fff8d6");
+      orbGrad.addColorStop(0.55, "#f2cb6d");
+      orbGrad.addColorStop(1, "#c48426");
+      ctx.fillStyle = orbGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
   }
 
