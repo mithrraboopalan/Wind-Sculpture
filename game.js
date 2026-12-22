@@ -436,6 +436,9 @@
   let pulseEffects = [];
   let windGustDir = 1;       // +1 right, -1 left
   let windGustStrength = 0;  // 0 (calm) to 1 (full gust)
+  let windLullTimer = 0;     // active lull remaining seconds
+  let nextLullTimer = 7 + Math.random() * 5;
+  let windPower = 1;         // 1 normal, ~0.35 during a wind lull
   const gustStreaks = Array.from({ length: 18 }, () => ({
     x: Math.random() * W,
     y: 40 + Math.random() * (H - 120),
@@ -485,6 +488,9 @@
     gateUnlockedToast = 0;
     shutterActivationCount = 0;
     conveyorReverseToast = 0;
+    windLullTimer = 0;
+    nextLullTimer = 7 + Math.random() * 5;
+    windPower = 1;
     pulseEffects = [];
     particles = [];
     collected = 0;
@@ -534,6 +540,21 @@
     if (conveyorReverseToast > 0) {
       conveyorReverseToast = Math.max(0, conveyorReverseToast - dt);
     }
+
+    // Random wind lulls that temporarily reduce wind power
+    if (windLullTimer > 0) {
+      windLullTimer = Math.max(0, windLullTimer - dt);
+      if (windLullTimer === 0) {
+        nextLullTimer = 8 + Math.random() * 6;
+      }
+    } else {
+      nextLullTimer -= dt;
+      if (nextLullTimer <= 0) {
+        windLullTimer = 3.0 + Math.random() * 2.0;
+      }
+    }
+    const targetWindPower = windLullTimer > 0 ? 0.35 : 1.0;
+    windPower += (targetWindPower - windPower) * Math.min(1, 3.5 * dt);
 
     // Periodic horizontal wind gusts (every ~7s, alternating left/right)
     const cycleLen = 7.0;
@@ -593,9 +614,9 @@
       if (d.y > H - 80) d.y = 0;
     }
 
-    // Update wind streaks
+    // Update wind streaks (slower during wind lulls)
     for (const s of windStreaks) {
-      s.y -= s.speed * dt;
+      s.y -= s.speed * windPower * dt;
       if (s.y + s.len < updraft.y) {
         s.y = updraft.y + updraft.h;
         s.x = updraft.x + 12 + Math.random() * (updraft.w - 24);
@@ -614,9 +635,10 @@
 
     if (won) return;
 
-    // Horizontal movement
+    // Horizontal movement (slightly heavier feel during a wind lull)
     const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    const targetVx = dir * MOVE_SPEED;
+    const speedScale = windLullTimer > 0 ? 0.88 : 1.0;
+    const targetVx = dir * MOVE_SPEED * speedScale;
     const accel = player.grounded ? 18 : 11;
     player.vx += (targetVx - player.vx) * Math.min(1, accel * dt);
     if (dir !== 0) player.facing = dir;
@@ -659,13 +681,14 @@
       cy < updraft.y + updraft.h;
 
     if (player.inWind) {
-      player.vy += updraft.force * dt;
-      if (player.vy < -320) player.vy = -320;
+      player.vy += updraft.force * windPower * dt;
+      const maxLift = -320 * windPower;
+      if (player.vy < maxLift) player.vy = maxLift;
     }
 
-    // Horizontal wind gust pushes player while airborne (jumping between platforms)
+    // Horizontal wind gust pushes player while airborne (reduced during wind lulls)
     if (!player.grounded && windGustStrength > 0.05) {
-      player.vx += windGustDir * windGustStrength * 260 * dt;
+      player.vx += windGustDir * windGustStrength * windPower * 260 * dt;
     }
 
     // Apply gravity
@@ -1736,6 +1759,24 @@
   }
 
   function drawWindGusts() {
+    if (windLullTimer > 0) {
+      ctx.save();
+      ctx.fillStyle = "rgba(42, 34, 24, 0.82)";
+      ctx.strokeStyle = "#b8a386";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(36, 36, 178, 28, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#e8d5b7";
+      ctx.font = "bold 11px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`WIND LULL · ${windLullTimer.toFixed(1)}s`, 125, 50);
+      ctx.restore();
+    }
+
     if (windGustStrength <= 0.05) return;
 
     ctx.save();
