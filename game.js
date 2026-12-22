@@ -241,9 +241,11 @@
         { x: 595, y: 220, r: 18 },
       ],
       orbs: [
-        { x: 325, y: 470 },
-        { x: 620, y: 440 },
-        { x: 910, y: 515 },
+        { x: 180, y: 500 },
+        { x: 325, y: 510 },
+        { x: 465, y: 445 },
+        { x: 615, y: 440 },
+        { x: 910, y: 510 },
         { x: 1115, y: 430 },
         { x: 1080, y: 235 },
         { x: 690, y: 210 },
@@ -308,6 +310,7 @@
   let gears = [];
   let shutterDiscs = [];
   let gearFreezeTimer = 0;
+  let gateUnlockedToast = 0;
   let pulseEffects = [];
   let particles = [];
   let player = {};
@@ -349,6 +352,7 @@
     }));
     for (const g of rotatingGears) g.angle = 0;
     gearFreezeTimer = 0;
+    gateUnlockedToast = 0;
     pulseEffects = [];
     particles = [];
     collected = 0;
@@ -391,6 +395,9 @@
       for (const g of rotatingGears) {
         g.angle += g.speed * dt;
       }
+    }
+    if (gateUnlockedToast > 0) {
+      gateUnlockedToast = Math.max(0, gateUnlockedToast - dt);
     }
 
     // Update shutter disc cooldowns & subtle spin
@@ -613,6 +620,7 @@
         sfxGear();
         spawnSparks(g.x, g.y, "#f7e29a", 16);
         if (collected === gears.length) {
+          gateUnlockedToast = 3.2;
           sfxUnfreeze();
           spawnSparks(goal.x + goal.w / 2, goal.y + goal.h / 2, "#7ce8df", 24);
         }
@@ -1174,6 +1182,22 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(`GEARS FROZEN · ${gearFreezeTimer.toFixed(1)}s`, W / 2, 39);
+      ctx.restore();
+    } else if (gateUnlockedToast > 0) {
+      ctx.save();
+      ctx.fillStyle = "rgba(28, 44, 34, 0.84)";
+      ctx.strokeStyle = "#f2cb6d";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 135, 22, 270, 34, 17);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fff1c2";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("EXIT GATE UNLOCKED!", W / 2, 39);
       ctx.restore();
     }
   }
