@@ -14,10 +14,14 @@
   const restartBtn = document.getElementById("restart-btn");
   const replayBtn = document.getElementById("replay-btn");
   const nextBtn = document.getElementById("next-btn");
+  const startOverlayEl = document.getElementById("start-overlay");
+  const startBtn = document.getElementById("start-btn");
   const overlayEl = document.getElementById("overlay");
+  const overlayEyebrowEl = document.getElementById("overlay-eyebrow");
   const finalTitleEl = document.getElementById("final-title");
   const finalGearsEl = document.getElementById("final-gears");
   const finalTimeEl = document.getElementById("final-time");
+  const finalScoreEl = document.getElementById("final-score");
 
   // --- Audio (subtle procedural Web Audio) ---
   let audioCtx = null;
@@ -118,6 +122,13 @@
 
   window.addEventListener("keyup", (e) => {
     setKey(e.code, false);
+  });
+
+  let started = false;
+  startBtn.addEventListener("click", () => {
+    ensureAudio();
+    started = true;
+    startOverlayEl.classList.add("hidden");
   });
 
   restartBtn.addEventListener("click", resetLevel);
@@ -703,7 +714,25 @@
       if (pt.life <= 0) particles.splice(i, 1);
     }
 
-    if (won) return;
+    if (won) {
+      // Ongoing celebration confetti animation
+      if (Math.random() < 0.45) {
+        const colors = ["#f2cf7e", "#7ce8df", "#ff9e68", "#fff3c4"];
+        particles.push({
+          x: Math.random() * W,
+          y: -10,
+          vx: -45 + Math.random() * 90,
+          vy: 70 + Math.random() * 110,
+          life: 2.8,
+          maxLife: 2.8,
+          r: 3 + Math.random() * 3,
+          color: colors[Math.floor(Math.random() * colors.length)],
+        });
+      }
+      return;
+    }
+
+    if (!started) return;
 
     // Horizontal movement (slightly heavier feel during a wind lull)
     const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -912,10 +941,15 @@
     if (gateOpen && rectsOverlap(player, goal)) {
       won = true;
       sfxWin();
-      spawnSparks(goal.x + goal.w / 2, goal.y + goal.h / 2, "#f7d47c", 28);
-      finalTitleEl.textContent = levels[currentLevel].title;
+      spawnSparks(goal.x + goal.w / 2, goal.y + goal.h / 2, "#f7d47c", 36);
+      const isFinalVictory = currentLevel === levels.length - 1;
+      const score = collected * 150 + Math.max(0, Math.round(500 - elapsed * 8)) + (isFinalVictory ? 1000 : 0);
+      overlayEyebrowEl.textContent = isFinalVictory ? "★ Grand Victory ★" : "Level Complete";
+      finalTitleEl.textContent = isFinalVictory ? "All Sculptures Mastered!" : levels[currentLevel].title;
       finalGearsEl.textContent = `${collected} / ${gears.length}`;
       finalTimeEl.textContent = `${elapsed.toFixed(1)}s`;
+      finalScoreEl.textContent = String(score);
+      nextBtn.textContent = isFinalVictory ? "Restart Game" : "Next Level";
       overlayEl.classList.remove("hidden");
     }
   }

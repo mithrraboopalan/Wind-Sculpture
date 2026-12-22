@@ -32,14 +32,33 @@
     <main class="canvas-wrap">
       <canvas id="game" width="1280" height="720"></canvas>
 
+      <div id="start-overlay" class="overlay" role="dialog" aria-live="polite">
+        <div class="overlay-card" style="max-width:480px;">
+          <div class="overlay-eyebrow">Wind Sculpture</div>
+          <h2 class="overlay-title">How to Play</h2>
+          <p class="overlay-stats" style="text-align:left;line-height:1.65;margin-bottom:20px;">
+            <strong style="color:#f2cf7e;">Objective:</strong> Collect all golden Wind Orbs on each level to unlock the Exit Gate.<br />
+            <strong style="color:#f2cf7e;">Move &amp; Jump:</strong> <kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> to move, <kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd> to jump.<br />
+            <strong style="color:#7ce8df;">Shutter Discs:</strong> Touch glowing teal discs to freeze spinning gears temporarily. Every 3rd activation reverses nearby conveyors!<br />
+            <strong style="color:#f2cf7e;">Wind Effects:</strong> Ride vertical updrafts, brace against horizontal gusts, and watch for random wind lulls.<br />
+            <strong style="color:#f2cf7e;">Restart:</strong> Press <kbd>R</kbd> anytime to reset the level.
+          </p>
+          <button id="start-btn" class="primary-btn" type="button">Start Game</button>
+        </div>
+      </div>
+
       <div id="overlay" class="overlay hidden" role="dialog" aria-live="polite">
         <div class="overlay-card">
-          <div class="overlay-eyebrow">Level Complete</div>
+          <div id="overlay-eyebrow" class="overlay-eyebrow">Level Complete</div>
           <h2 id="final-title" class="overlay-title">Windmill Workshop</h2>
           <p class="overlay-stats">
             Orbs collected: <strong id="final-gears">0 / 8</strong>
             &nbsp;·&nbsp;
             Time: <strong id="final-time">0.0s</strong>
+            <br />
+            <span style="display:inline-block;margin-top:8px;font-size:17px;">
+              Final Score: <strong id="final-score" style="color:#f2cf7e;">0</strong>
+            </span>
           </p>
           <div style="display:flex;gap:10px;justify-content:center;">
             <button id="replay-btn" class="hud-btn" type="button" style="padding:10px 18px;font-size:15px;">Play Again</button>
