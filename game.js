@@ -135,7 +135,7 @@
   const JUMP_VEL = -610;
   const COYOTE_TIME = 0.12;
   const JUMP_BUFFER = 0.12;
-  const FREEZE_DURATION = 4.5;
+  const FREEZE_DURATION = 2.5;
   const DISC_COOLDOWN = 1.5;
 
   const levels = [
@@ -339,11 +339,11 @@
         },
       ],
       rotatingGears: [
-        { x: 255, y: 540, r: 36, teeth: 9, speed: 1.12, spoke: 4, angle: 0 },
-        { x: 505, y: 515, r: 38, teeth: 10, speed: -1.18, spoke: 5, angle: 0 },
-        { x: 770, y: 455, r: 36, teeth: 9, speed: 1.15, spoke: 4, angle: 0 },
-        { x: 530, y: 245, r: 34, teeth: 9, speed: -1.2, spoke: 4, angle: 0 },
-        { x: 755, y: 245, r: 34, teeth: 9, speed: 1.2, spoke: 4, angle: 0 },
+        { x: 255, y: 540, r: 36, teeth: 9, speed: 1.95, spoke: 4, angle: 0 },
+        { x: 505, y: 515, r: 38, teeth: 10, speed: -2.05, spoke: 5, angle: 0 },
+        { x: 770, y: 455, r: 36, teeth: 9, speed: 2.1, spoke: 4, angle: 0 },
+        { x: 530, y: 245, r: 34, teeth: 9, speed: -2.2, spoke: 4, angle: 0 },
+        { x: 755, y: 245, r: 34, teeth: 9, speed: 2.2, spoke: 4, angle: 0 },
       ],
       bgGears: [
         { x: 210, y: 210, r: 118, teeth: 18, speed: 0.36, color: "#2d3548", spoke: 6 },
