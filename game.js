@@ -149,9 +149,9 @@
       platforms: [
         { x: 0, y: 650, w: 1280, h: 70, kind: "floor" },
         { x: 90, y: 540, w: 200, h: 24, kind: "wood" },
-        { x: 350, y: 455, w: 220, h: 22, kind: "brass" },
+        { x: 350, y: 455, w: 220, h: 22, kind: "conveyor", beltSpeed: 105 },
         { x: 110, y: 345, w: 210, h: 22, kind: "wood" },
-        { x: 430, y: 295, w: 250, h: 22, kind: "brass" },
+        { x: 430, y: 295, w: 250, h: 22, kind: "conveyor", beltSpeed: -105 },
         { x: 760, y: 495, w: 180, h: 22, kind: "wood" },
         { x: 970, y: 245, w: 260, h: 26, kind: "brass" },
         {
@@ -200,14 +200,14 @@
       platforms: [
         { x: 0, y: 650, w: 1280, h: 70, kind: "floor" },
         // Lower-left to mid assembly steps
-        { x: 240, y: 555, w: 170, h: 22, kind: "brass" },
-        { x: 515, y: 495, w: 210, h: 22, kind: "wood" },
+        { x: 240, y: 555, w: 170, h: 22, kind: "conveyor", beltSpeed: 125 },
+        { x: 515, y: 495, w: 210, h: 22, kind: "conveyor", beltSpeed: -125 },
         // Right factory balcony
         { x: 810, y: 560, w: 200, h: 22, kind: "brass" },
         // Upper-right walkway after updraft
-        { x: 960, y: 280, w: 240, h: 22, kind: "brass" },
+        { x: 960, y: 280, w: 240, h: 22, kind: "conveyor", beltSpeed: -115 },
         // High central furnace bridge
-        { x: 465, y: 255, w: 260, h: 22, kind: "brass" },
+        { x: 465, y: 255, w: 260, h: 22, kind: "conveyor", beltSpeed: 115 },
         // Upper-left Exit Gate terrace
         { x: 55, y: 230, w: 220, h: 26, kind: "brass" },
         // Moving gear-driven vertical lift (center-right)
@@ -534,6 +534,8 @@
           player.grounded = true;
           if (p.kind === "lift") {
             player.y += p.y - p.prevY;
+          } else if (p.kind === "conveyor" && p.beltSpeed) {
+            player.x += p.beltSpeed * dt;
           }
         } else if (player.vy < 0) {
           player.y = p.y + p.h;
@@ -999,6 +1001,42 @@
           ctx.arc(rx, p.y + p.h / 2, 2.5, 0, Math.PI * 2);
           ctx.fill();
         }
+      } else if (p.kind === "conveyor") {
+        // Dark rubber belt body
+        const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        g.addColorStop(0, "#3b3a38");
+        g.addColorStop(1, "#1e1d1c");
+        ctx.fillStyle = g;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+
+        // Moving tread slats clipped to the belt
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(p.x + 10, p.y, p.w - 20, p.h);
+        ctx.clip();
+        const dir = p.beltSpeed >= 0 ? 1 : -1;
+        const offset = ((time * p.beltSpeed) % 28 + 28) % 28;
+        ctx.strokeStyle = dir > 0 ? "#d9a441" : "#7ce8df";
+        ctx.lineWidth = 2;
+        for (let sx = p.x - 28 + offset; sx < p.x + p.w + 28; sx += 28) {
+          ctx.beginPath();
+          ctx.moveTo(sx, p.y + 4);
+          ctx.lineTo(sx + dir * 7, p.y + p.h / 2);
+          ctx.lineTo(sx, p.y + p.h - 4);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Brass frame outline
+        ctx.strokeStyle = "#8c6528";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+
+        // Spinning end rollers
+        const r = p.h / 2;
+        const rot = time * (p.beltSpeed / r);
+        drawGear(p.x + 4, p.y + r, r - 2, 6, rot, "#c9973b", "#2e1e0c", 3, true);
+        drawGear(p.x + p.w - 4, p.y + r, r - 2, 6, rot, "#c9973b", "#2e1e0c", 3, true);
       } else if (p.kind === "lift") {
         // Vertical brass guide chain
         ctx.strokeStyle = "rgba(195, 148, 62, 0.5)";
