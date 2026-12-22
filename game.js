@@ -7,10 +7,15 @@
 
   const gearCountEl = document.getElementById("gear-count");
   const gearTotalEl = document.getElementById("gear-total");
+  const levelBadgeEl = document.getElementById("level-badge");
+  const levelTitleEl = document.getElementById("level-title");
+  const levelBtn = document.getElementById("level-btn");
   const muteBtn = document.getElementById("mute-btn");
   const restartBtn = document.getElementById("restart-btn");
   const replayBtn = document.getElementById("replay-btn");
+  const nextBtn = document.getElementById("next-btn");
   const overlayEl = document.getElementById("overlay");
+  const finalTitleEl = document.getElementById("final-title");
   const finalGearsEl = document.getElementById("final-gears");
   const finalTimeEl = document.getElementById("final-time");
 
@@ -117,90 +122,170 @@
 
   restartBtn.addEventListener("click", resetLevel);
   replayBtn.addEventListener("click", resetLevel);
+  levelBtn.addEventListener("click", () => {
+    loadLevel(currentLevel === 0 ? 1 : 0);
+  });
+  nextBtn.addEventListener("click", () => {
+    loadLevel(currentLevel === 0 ? 1 : 0);
+  });
 
-  // --- Level 1: Windmill Workshop Data ---
+  // --- Level Definitions ---
   const GRAVITY = 1550;
   const MOVE_SPEED = 300;
   const JUMP_VEL = -610;
   const COYOTE_TIME = 0.12;
   const JUMP_BUFFER = 0.12;
+  const FREEZE_DURATION = 4.5;
+  const DISC_COOLDOWN = 1.5;
 
-  const platforms = [
-    // Workshop floor
-    { x: 0, y: 650, w: 1280, h: 70, kind: "floor" },
-    // Left timber step
-    { x: 90, y: 540, w: 200, h: 24, kind: "wood" },
-    // Mid-left brass catwalk
-    { x: 350, y: 455, w: 220, h: 22, kind: "brass" },
-    // Upper-left workbench shelf
-    { x: 110, y: 345, w: 210, h: 22, kind: "wood" },
-    // Center high walkway
-    { x: 430, y: 295, w: 250, h: 22, kind: "brass" },
-    // Mid-right platform above updraft
-    { x: 760, y: 495, w: 180, h: 22, kind: "wood" },
-    // Upper-right exit terrace
-    { x: 970, y: 245, w: 260, h: 26, kind: "brass" },
-    // Moving gear-driven lift platform
+  const levels = [
     {
-      x: 785,
-      y: 350,
-      w: 145,
-      h: 20,
-      kind: "lift",
-      baseY: 365,
-      ampY: 78,
-      speed: 1.15,
-      phase: 0,
-      prevY: 350,
+      badge: "LEVEL 1",
+      title: "Windmill Workshop",
+      theme: "workshop",
+      spawn: { x: 56, y: 590 },
+      updraft: { x: 605, y: 280, w: 115, h: 370, force: -1950 },
+      goal: { x: 1095, y: 145, w: 92, h: 100 },
+      platforms: [
+        { x: 0, y: 650, w: 1280, h: 70, kind: "floor" },
+        { x: 90, y: 540, w: 200, h: 24, kind: "wood" },
+        { x: 350, y: 455, w: 220, h: 22, kind: "brass" },
+        { x: 110, y: 345, w: 210, h: 22, kind: "wood" },
+        { x: 430, y: 295, w: 250, h: 22, kind: "brass" },
+        { x: 760, y: 495, w: 180, h: 22, kind: "wood" },
+        { x: 970, y: 245, w: 260, h: 26, kind: "brass" },
+        {
+          x: 785, y: 350, w: 145, h: 20, kind: "lift",
+          baseY: 365, ampY: 78, speed: 1.15, phase: 0, prevY: 350,
+        },
+      ],
+      rotatingGears: [
+        { x: 325, y: 555, r: 40, teeth: 10, speed: 0.42, spoke: 5, angle: 0 },
+        { x: 730, y: 285, r: 42, teeth: 10, speed: -0.36, spoke: 5, angle: 0 },
+        { x: 960, y: 325, r: 36, teeth: 9, speed: 0.4, spoke: 4, angle: 0 },
+      ],
+      bgGears: [
+        { x: 240, y: 230, r: 92, teeth: 14, speed: 0.32, color: "#7a5824", spoke: 5 },
+        { x: 358, y: 318, r: 58, teeth: 9, speed: -0.49, color: "#61441b", spoke: 4 },
+        { x: 650, y: 520, r: 105, teeth: 16, speed: 0.24, color: "#5e431c", spoke: 6 },
+        { x: 798, y: 585, r: 56, teeth: 9, speed: -0.42, color: "#7c5823", spoke: 4 },
+        { x: 1060, y: 440, r: 118, teeth: 18, speed: -0.22, color: "#694a1f", spoke: 6 },
+        { x: 1185, y: 312, r: 62, teeth: 10, speed: 0.39, color: "#805b24", spoke: 5 },
+        { x: 520, y: 170, r: 68, teeth: 11, speed: 0.36, color: "#73511f", spoke: 5 },
+        { x: 615, y: 110, r: 44, teeth: 7, speed: -0.56, color: "#8c6429", spoke: 4 },
+      ],
+      shutterDiscs: [
+        { x: 255, y: 506, r: 18 },
+        { x: 525, y: 422, r: 18 },
+        { x: 890, y: 462, r: 18 },
+      ],
+      orbs: [
+        { x: 190, y: 495 },
+        { x: 460, y: 410 },
+        { x: 215, y: 300 },
+        { x: 555, y: 250 },
+        { x: 662, y: 390 },
+        { x: 850, y: 450 },
+        { x: 858, y: 250 },
+        { x: 1020, y: 200 },
+      ],
+    },
+    {
+      badge: "LEVEL 2",
+      title: "Gear Factory",
+      theme: "factory",
+      spawn: { x: 68, y: 590 },
+      updraft: { x: 1055, y: 270, w: 120, h: 380, force: -2000 },
+      goal: { x: 85, y: 130, w: 92, h: 100 },
+      platforms: [
+        { x: 0, y: 650, w: 1280, h: 70, kind: "floor" },
+        // Lower-left to mid assembly steps
+        { x: 240, y: 555, w: 170, h: 22, kind: "brass" },
+        { x: 515, y: 495, w: 210, h: 22, kind: "wood" },
+        // Right factory balcony
+        { x: 810, y: 560, w: 200, h: 22, kind: "brass" },
+        // Upper-right walkway after updraft
+        { x: 960, y: 280, w: 240, h: 22, kind: "brass" },
+        // High central furnace bridge
+        { x: 465, y: 255, w: 260, h: 22, kind: "brass" },
+        // Upper-left Exit Gate terrace
+        { x: 55, y: 230, w: 220, h: 26, kind: "brass" },
+        // Moving gear-driven vertical lift (center-right)
+        {
+          x: 790, y: 375, w: 145, h: 20, kind: "lift",
+          baseY: 385, ampY: 88, speed: 1.05, phase: 0.8, prevY: 375,
+        },
+        // Second moving lift (upper-left gap)
+        {
+          x: 310, y: 340, w: 125, h: 20, kind: "lift",
+          baseY: 350, ampY: 70, speed: 1.25, phase: 2.1, prevY: 340,
+        },
+      ],
+      rotatingGears: [
+        { x: 455, y: 570, r: 42, teeth: 10, speed: -0.44, spoke: 5, angle: 0 },
+        { x: 640, y: 380, r: 44, teeth: 12, speed: 0.36, spoke: 6, angle: 0 },
+        { x: 870, y: 265, r: 38, teeth: 9, speed: -0.4, spoke: 4, angle: 0 },
+        { x: 355, y: 220, r: 36, teeth: 9, speed: 0.42, spoke: 4, angle: 0 },
+      ],
+      bgGears: [
+        { x: 180, y: 420, r: 100, teeth: 16, speed: 0.25, color: "#3d464f", spoke: 6 },
+        { x: 312, y: 492, r: 58, teeth: 9, speed: -0.44, color: "#4f3f2c", spoke: 4 },
+        { x: 640, y: 190, r: 125, teeth: 18, speed: -0.2, color: "#343d45", spoke: 6 },
+        { x: 820, y: 480, r: 95, teeth: 15, speed: 0.28, color: "#424b54", spoke: 5 },
+        { x: 965, y: 410, r: 62, teeth: 10, speed: -0.42, color: "#544129", spoke: 4 },
+        { x: 1120, y: 180, r: 85, teeth: 14, speed: 0.3, color: "#3a424a", spoke: 5 },
+      ],
+      shutterDiscs: [
+        { x: 325, y: 520, r: 18 },
+        { x: 620, y: 460, r: 18 },
+        { x: 595, y: 220, r: 18 },
+      ],
+      orbs: [
+        { x: 325, y: 470 },
+        { x: 620, y: 440 },
+        { x: 910, y: 515 },
+        { x: 1115, y: 430 },
+        { x: 1080, y: 235 },
+        { x: 690, y: 210 },
+        { x: 510, y: 210 },
+        { x: 225, y: 185 },
+      ],
     },
   ];
 
-  // Solid slowly rotating foreground gears with safe gaps for player movement
-  const rotatingGears = [
-    { x: 325, y: 555, r: 40, teeth: 10, speed: 0.42, spoke: 5, angle: 0 },
-    { x: 730, y: 285, r: 42, teeth: 10, speed: -0.36, spoke: 5, angle: 0 },
-    { x: 960, y: 325, r: 36, teeth: 9, speed: 0.4, spoke: 4, angle: 0 },
-  ];
+  let currentLevel = 0;
+  let platforms = [];
+  let rotatingGears = [];
+  let bgGears = [];
+  let updraft = levels[0].updraft;
+  let goal = levels[0].goal;
+  let initialShutterDiscs = [];
+  let initialGears = [];
+  let theme = "workshop";
 
-  // Shutter discs that temporarily freeze spinning gears when activated
-  const FREEZE_DURATION = 4.5;
-  const DISC_COOLDOWN = 1.5;
-  const initialShutterDiscs = [
-    { x: 255, y: 506, r: 18 },
-    { x: 525, y: 422, r: 18 },
-    { x: 890, y: 462, r: 18 },
-  ];
+  function applyLevelData(idx) {
+    currentLevel = idx;
+    const lvl = levels[idx];
+    theme = lvl.theme;
+    updraft = lvl.updraft;
+    goal = lvl.goal;
+    platforms = lvl.platforms.map((p) => ({ ...p }));
+    rotatingGears = lvl.rotatingGears.map((g) => ({ ...g, angle: 0 }));
+    bgGears = lvl.bgGears.map((g) => ({ ...g }));
+    initialShutterDiscs = lvl.shutterDiscs;
+    initialGears = lvl.orbs;
 
-  // Workshop decorative background gears (interlocking pairs)
-  const bgGears = [
-    { x: 240, y: 230, r: 92, teeth: 14, speed: 0.32, color: "#7a5824", spoke: 5 },
-    { x: 358, y: 318, r: 58, teeth: 9, speed: -0.49, color: "#61441b", spoke: 4 },
-    { x: 650, y: 520, r: 105, teeth: 16, speed: 0.24, color: "#5e431c", spoke: 6 },
-    { x: 798, y: 585, r: 56, teeth: 9, speed: -0.42, color: "#7c5823", spoke: 4 },
-    { x: 1060, y: 440, r: 118, teeth: 18, speed: -0.22, color: "#694a1f", spoke: 6 },
-    { x: 1185, y: 312, r: 62, teeth: 10, speed: 0.39, color: "#805b24", spoke: 5 },
-    { x: 520, y: 170, r: 68, teeth: 11, speed: 0.36, color: "#73511f", spoke: 5 },
-    { x: 615, y: 110, r: 44, teeth: 7, speed: -0.56, color: "#8c6429", spoke: 4 },
-  ];
+    levelBadgeEl.textContent = lvl.badge;
+    levelTitleEl.textContent = lvl.title;
+    levelBtn.textContent = idx === 0 ? "Go to Level 2" : "Back to Level 1";
+    nextBtn.textContent = idx === 0 ? "Next Level" : "Play Level 1";
+    gearTotalEl.textContent = String(initialGears.length);
+  }
 
-  // Gentle wind updraft column powered by a floor fan
-  const updraft = { x: 605, y: 280, w: 115, h: 370, force: -1950 };
-
-  // Exit Windmill Arch
-  const goal = { x: 1095, y: 145, w: 92, h: 100 };
-
-  const initialGears = [
-    { x: 190, y: 495 },
-    { x: 460, y: 410 },
-    { x: 215, y: 300 },
-    { x: 555, y: 250 },
-    { x: 662, y: 390 },
-    { x: 850, y: 450 },
-    { x: 858, y: 250 },
-    { x: 1020, y: 200 },
-  ];
-
-  gearTotalEl.textContent = String(initialGears.length);
+  function loadLevel(idx) {
+    applyLevelData(idx);
+    resetLevel();
+  }
 
   // Dust motes floating in sunlit window beams
   const dust = Array.from({ length: 42 }, () => ({
@@ -232,9 +317,10 @@
   let collected = 0;
 
   function resetLevel() {
+    const sp = levels[currentLevel].spawn;
     player = {
-      x: 56,
-      y: 590,
+      x: sp.x,
+      y: sp.y,
       w: 30,
       h: 44,
       vx: 0,
@@ -244,7 +330,7 @@
       coyote: 0,
       jumpBuf: 0,
       inWind: false,
-      scarf: Array.from({ length: 6 }, () => ({ x: 56, y: 604 })),
+      scarf: Array.from({ length: 6 }, () => ({ x: sp.x, y: sp.y + 14 })),
     };
     gears = initialGears.map((g, i) => ({
       x: g.x,
@@ -537,6 +623,7 @@
       won = true;
       sfxWin();
       spawnSparks(goal.x + goal.w / 2, goal.y + goal.h / 2, "#f7d47c", 28);
+      finalTitleEl.textContent = levels[currentLevel].title;
       finalGearsEl.textContent = `${collected} / ${gears.length}`;
       finalTimeEl.textContent = `${elapsed.toFixed(1)}s`;
       overlayEl.classList.remove("hidden");
@@ -617,6 +704,74 @@
   }
 
   function drawBackground() {
+    if (theme === "factory") {
+      // Industrial slate-steel gear factory backdrop
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, "#1c2228");
+      bgGrad.addColorStop(0.6, "#161b20");
+      bgGrad.addColorStop(1, "#12100e");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Steel wall panels
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+      ctx.lineWidth = 2;
+      for (let x = 0; x < W; x += 96) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+      }
+
+      // Factory skylight bays
+      for (const sx of [170, 520, 870]) {
+        const sky = ctx.createLinearGradient(0, 26, 0, 240);
+        sky.addColorStop(0, "rgba(180, 215, 225, 0.22)");
+        sky.addColorStop(1, "rgba(180, 215, 225, 0)");
+        ctx.fillStyle = sky;
+        ctx.fillRect(sx, 26, 170, 220);
+        ctx.strokeStyle = "#2d353e";
+        ctx.lineWidth = 6;
+        ctx.strokeRect(sx, 26, 170, 110);
+      }
+
+      // Copper horizontal steam pipes
+      ctx.fillStyle = "#6e4728";
+      ctx.fillRect(0, 155, W, 14);
+      ctx.fillRect(0, 440, W, 12);
+      ctx.fillStyle = "#9c6b3d";
+      ctx.fillRect(0, 157, W, 4);
+      ctx.fillRect(0, 442, W, 3);
+
+      // Warm furnace glow rising near the floor
+      const furnace = ctx.createLinearGradient(0, H - 140, 0, H - 40);
+      furnace.addColorStop(0, "rgba(255, 130, 50, 0)");
+      furnace.addColorStop(1, "rgba(255, 110, 40, 0.2)");
+      ctx.fillStyle = furnace;
+      ctx.fillRect(0, H - 140, W, 100);
+
+      // Interlocking gunmetal & bronze background gears
+      for (const g of bgGears) {
+        drawGear(g.x, g.y, g.r, g.teeth, time * g.speed, g.color, "#14181c", g.spoke);
+      }
+
+      // Overhead gantry & vertical iron columns
+      ctx.fillStyle = "#272e36";
+      ctx.fillRect(0, 0, W, 26);
+      ctx.fillRect(0, 0, 22, H);
+      ctx.fillRect(W - 22, 0, 22, H);
+      ctx.fillRect(410, 0, 20, H - 70);
+      ctx.fillRect(940, 0, 20, H - 70);
+
+      for (const d of dust) {
+        ctx.fillStyle = `rgba(210, 235, 240, ${d.a * 0.7})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return;
+    }
+
     // Warm workshop wall gradient
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
     bgGrad.addColorStop(0, "#2f2318");
@@ -1182,6 +1337,7 @@
     requestAnimationFrame(loop);
   }
 
+  applyLevelData(0);
   resetLevel();
   requestAnimationFrame(loop);
 })();

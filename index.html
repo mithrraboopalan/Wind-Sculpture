@@ -10,8 +10,8 @@
   <div class="game-shell">
     <header class="hud">
       <div class="hud-left">
-        <span class="level-badge">LEVEL 1</span>
-        <h1 class="level-title">Windmill Workshop</h1>
+        <span id="level-badge" class="level-badge">LEVEL 1</span>
+        <h1 id="level-title" class="level-title">Windmill Workshop</h1>
       </div>
       <div class="hud-center">
         <div class="gear-counter" aria-label="Wind Orbs collected">
@@ -23,6 +23,7 @@
         </div>
       </div>
       <div class="hud-right">
+        <button id="level-btn" class="hud-btn" type="button" title="Switch Level">Go to Level 2</button>
         <button id="mute-btn" class="hud-btn" type="button" title="Toggle Sound">Sound: On</button>
         <button id="restart-btn" class="hud-btn" type="button" title="Restart Level (R)">Restart</button>
       </div>
@@ -34,13 +35,16 @@
       <div id="overlay" class="overlay hidden" role="dialog" aria-live="polite">
         <div class="overlay-card">
           <div class="overlay-eyebrow">Level Complete</div>
-          <h2 class="overlay-title">Windmill Workshop</h2>
+          <h2 id="final-title" class="overlay-title">Windmill Workshop</h2>
           <p class="overlay-stats">
             Orbs collected: <strong id="final-gears">0 / 8</strong>
             &nbsp;·&nbsp;
             Time: <strong id="final-time">0.0s</strong>
           </p>
-          <button id="replay-btn" class="primary-btn" type="button">Play Again</button>
+          <div style="display:flex;gap:10px;justify-content:center;">
+            <button id="replay-btn" class="hud-btn" type="button" style="padding:10px 18px;font-size:15px;">Play Again</button>
+            <button id="next-btn" class="primary-btn" type="button">Next Level</button>
+          </div>
         </div>
       </div>
     </main>
