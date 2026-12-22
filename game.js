@@ -374,6 +374,71 @@
         { x: 150, y: 265 },
       ],
     },
+    {
+      badge: "LEVEL 5",
+      title: "Celestial Foundry",
+      theme: "celestial",
+      spawn: { x: 56, y: 590 },
+      updraft: { x: 585, y: 200, w: 110, h: 450, force: -2150 },
+      goal: { x: 594, y: 68, w: 92, h: 100 },
+      platforms: [
+        { x: 0, y: 650, w: 1280, h: 70, kind: "floor" },
+        // Outer orbital rings (lower decks)
+        { x: 80, y: 550, w: 155, h: 22, kind: "brass" },
+        { x: 315, y: 495, w: 160, h: 22, kind: "conveyor", beltSpeed: 135 },
+        { x: 805, y: 495, w: 160, h: 22, kind: "conveyor", beltSpeed: -135 },
+        { x: 1045, y: 550, w: 155, h: 22, kind: "brass" },
+        // Mid celestial catwalks
+        { x: 110, y: 345, w: 165, h: 22, kind: "conveyor", beltSpeed: 130 },
+        { x: 1005, y: 345, w: 165, h: 22, kind: "conveyor", beltSpeed: -130 },
+        // Upper foundry balconies
+        { x: 340, y: 255, w: 145, h: 22, kind: "brass" },
+        { x: 795, y: 255, w: 145, h: 22, kind: "brass" },
+        // Summit Exit Gate platform
+        { x: 555, y: 168, w: 170, h: 26, kind: "brass" },
+        // Dual celestial lifts
+        {
+          x: 205, y: 440, w: 96, h: 20, kind: "lift",
+          baseY: 440, ampY: 75, speed: 1.45, phase: 0, prevY: 440,
+        },
+        {
+          x: 979, y: 440, w: 96, h: 20, kind: "lift",
+          baseY: 440, ampY: 75, speed: 1.45, phase: Math.PI, prevY: 440,
+        },
+      ],
+      rotatingGears: [
+        { x: 515, y: 520, r: 38, teeth: 10, speed: 1.8, spoke: 5, angle: 0 },
+        { x: 765, y: 520, r: 38, teeth: 10, speed: -1.8, spoke: 5, angle: 0 },
+        { x: 520, y: 295, r: 34, teeth: 9, speed: -2.0, spoke: 4, angle: 0 },
+        { x: 760, y: 295, r: 34, teeth: 9, speed: 2.0, spoke: 4, angle: 0 },
+      ],
+      bgGears: [
+        { x: 640, y: 380, r: 168, teeth: 24, speed: 0.14, color: "#5e431c", spoke: 8 },
+        { x: 245, y: 235, r: 108, teeth: 16, speed: -0.22, color: "#4d3819", spoke: 6 },
+        { x: 1035, y: 235, r: 108, teeth: 16, speed: 0.22, color: "#4d3819", spoke: 6 },
+      ],
+      shutterDiscs: [
+        { x: 395, y: 458, r: 18 },
+        { x: 885, y: 458, r: 18 },
+        { x: 640, y: 365, r: 18 },
+      ],
+      orbs: [
+        { x: 155, y: 505 },
+        { x: 395, y: 410 },
+        { x: 515, y: 460 },
+        { x: 765, y: 460 },
+        { x: 885, y: 410 },
+        { x: 1122, y: 505 },
+        { x: 192, y: 295 },
+        { x: 1088, y: 295 },
+        { x: 412, y: 210 },
+        { x: 868, y: 210 },
+        { x: 520, y: 225 },
+        { x: 760, y: 225 },
+        { x: 640, y: 280 },
+        { x: 640, y: 470 },
+      ],
+    },
   ];
 
   let currentLevel = 0;
@@ -925,7 +990,129 @@
     ctx.restore();
   }
 
+  function drawOrrery(cx, cy, maxR, speedScale, tilt) {
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Subtle cosmic glow around the sun core
+    const sunGlow = ctx.createRadialGradient(0, 0, 6, 0, 0, maxR * 0.42);
+    sunGlow.addColorStop(0, "rgba(255, 226, 145, 0.55)");
+    sunGlow.addColorStop(0.5, "rgba(217, 164, 65, 0.16)");
+    sunGlow.addColorStop(1, "rgba(217, 164, 65, 0)");
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath();
+    ctx.arc(0, 0, maxR * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Concentric brass orbital rings with planets
+    const rings = [
+      { r: maxR * 0.42, speed: 0.55 * speedScale, planetR: 7, color: "#f2cf7e" },
+      { r: maxR * 0.68, speed: -0.36 * speedScale, planetR: 10, color: "#7ce8df" },
+      { r: maxR, speed: 0.22 * speedScale, planetR: 13, color: "#d9924c" },
+    ];
+
+    for (let i = 0; i < rings.length; i++) {
+      const ring = rings[i];
+      ctx.save();
+      ctx.scale(1, tilt);
+      ctx.beginPath();
+      ctx.arc(0, 0, ring.r, 0, Math.PI * 2);
+      ctx.strokeStyle = i === 2 ? "rgba(217, 164, 65, 0.55)" : "rgba(217, 164, 65, 0.38)";
+      ctx.lineWidth = i === 2 ? 3 : 2;
+      ctx.stroke();
+
+      // Small degree tick marks on outermost ring
+      if (i === 2) {
+        ctx.strokeStyle = "rgba(242, 207, 126, 0.35)";
+        ctx.lineWidth = 1.5;
+        for (let t = 0; t < 24; t++) {
+          const a = (Math.PI * 2 * t) / 24;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * (ring.r - 6), Math.sin(a) * (ring.r - 6));
+          ctx.lineTo(Math.cos(a) * (ring.r + 6), Math.sin(a) * (ring.r + 6));
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Orbiting celestial brass sphere
+      const ang = time * ring.speed + i * 2.1;
+      const px = Math.cos(ang) * ring.r;
+      const py = Math.sin(ang) * ring.r * tilt;
+      ctx.beginPath();
+      ctx.arc(px, py, ring.planetR, 0, Math.PI * 2);
+      ctx.fillStyle = ring.color;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#3b260c";
+      ctx.stroke();
+    }
+
+    // Glowing sun hub
+    const hubGrad = ctx.createRadialGradient(-4, -4, 3, 0, 0, 22);
+    hubGrad.addColorStop(0, "#fff8d6");
+    hubGrad.addColorStop(0.55, "#f2cb6d");
+    hubGrad.addColorStop(1, "#a66d1b");
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fillStyle = hubGrad;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#4d310d";
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function drawBackground() {
+    if (theme === "celestial") {
+      // Deep cosmic observatory & golden foundry gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, "#0c0f21");
+      bgGrad.addColorStop(0.58, "#161a33");
+      bgGrad.addColorStop(1, "#2a1b14");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Twinkling starfield
+      for (let i = 0; i < 65; i++) {
+        const sx = (i * 197 + 43) % W;
+        const sy = (i * 113 + 29) % (H - 160);
+        const tw = 0.35 + 0.65 * Math.abs(Math.sin(time * (0.8 + (i % 4) * 0.35) + i));
+        ctx.fillStyle = `rgba(255, 244, 210, ${tw * 0.7})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, i % 5 === 0 ? 2 : 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Warm golden foundry glow rising from beneath
+      const glow = ctx.createLinearGradient(0, H - 150, 0, H - 40);
+      glow.addColorStop(0, "rgba(242, 178, 70, 0)");
+      glow.addColorStop(1, "rgba(242, 160, 50, 0.22)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, H - 150, W, 110);
+
+      // Subtle background brass gears behind the orreries
+      for (const g of bgGears) {
+        drawGear(g.x, g.y, g.r, g.teeth, time * g.speed, g.color, "#21160d", g.spoke);
+      }
+
+      // Giant central brass orrery & twin flanking orreries
+      drawOrrery(640, 380, 210, 1.0, 0.88);
+      drawOrrery(245, 235, 115, -1.25, 0.76);
+      drawOrrery(1035, 235, 115, 1.25, 0.76);
+
+      // Ornate brass observatory arch frame
+      ctx.fillStyle = "#2b1f16";
+      ctx.fillRect(0, 0, W, 24);
+      ctx.fillRect(0, 0, 20, H);
+      ctx.fillRect(W - 20, 0, 20, H);
+      ctx.strokeStyle = "#8c6528";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(20, 24, W - 40, H - 94);
+      return;
+    }
+
     if (theme === "storm") {
       // Stormy deep indigo-slate sky
       const flashCycle = time % 6.8;
