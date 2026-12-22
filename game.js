@@ -362,6 +362,8 @@
   let shutterDiscs = [];
   let gearFreezeTimer = 0;
   let gateUnlockedToast = 0;
+  let shutterActivationCount = 0;
+  let conveyorReverseToast = 0;
   let pulseEffects = [];
   let particles = [];
   let player = {};
@@ -404,6 +406,8 @@
     for (const g of rotatingGears) g.angle = 0;
     gearFreezeTimer = 0;
     gateUnlockedToast = 0;
+    shutterActivationCount = 0;
+    conveyorReverseToast = 0;
     pulseEffects = [];
     particles = [];
     collected = 0;
@@ -449,6 +453,9 @@
     }
     if (gateUnlockedToast > 0) {
       gateUnlockedToast = Math.max(0, gateUnlockedToast - dt);
+    }
+    if (conveyorReverseToast > 0) {
+      conveyorReverseToast = Math.max(0, conveyorReverseToast - dt);
     }
 
     // Update shutter disc cooldowns & subtle spin
@@ -652,9 +659,28 @@
       if (Math.hypot(dx, dy) < d.r + 18) {
         gearFreezeTimer = FREEZE_DURATION;
         d.cooldown = DISC_COOLDOWN + FREEZE_DURATION;
+        shutterActivationCount += 1;
         sfxFreeze();
         pulseEffects.push({ x: d.x, y: d.y, r: d.r, life: 0.65, maxLife: 0.65 });
         spawnSparks(d.x, d.y, "#7ce8df", 16);
+
+        // Reverse adjacent conveyor directions after every 3rd shutter activation
+        if (shutterActivationCount % 3 === 0) {
+          const conveyors = platforms.filter((p) => p.kind === "conveyor");
+          const adjacent = conveyors.filter((p) => {
+            const pcx = p.x + p.w / 2;
+            const pcy = p.y + p.h / 2;
+            return Math.hypot(pcx - d.x, pcy - d.y) < 340;
+          });
+          const targets = adjacent.length > 0 ? adjacent : conveyors;
+          for (const p of targets) {
+            p.beltSpeed = -p.beltSpeed;
+            spawnSparks(p.x + p.w / 2, p.y + p.h / 2, "#f2cb6d", 14);
+          }
+          if (targets.length > 0) {
+            conveyorReverseToast = 2.6;
+          }
+        }
       }
     }
 
@@ -1299,14 +1325,30 @@
       ctx.restore();
     }
 
-    // Subtle on-canvas indicator when gears are frozen
-    if (gearFreezeTimer > 0) {
+    // Subtle on-canvas indicator when gears are frozen or events trigger
+    if (conveyorReverseToast > 0) {
+      ctx.save();
+      ctx.fillStyle = "rgba(46, 32, 16, 0.86)";
+      ctx.strokeStyle = "#f2cb6d";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 145, 22, 290, 34, 17);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffe6a3";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("CONVEYORS REVERSED!", W / 2, 39);
+      ctx.restore();
+    } else if (gearFreezeTimer > 0) {
       ctx.save();
       ctx.fillStyle = "rgba(22, 42, 40, 0.78)";
       ctx.strokeStyle = "#7ce8df";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(W / 2 - 115, 22, 230, 34, 17);
+      ctx.roundRect(W / 2 - 140, 22, 280, 34, 17);
       ctx.fill();
       ctx.stroke();
 
@@ -1314,7 +1356,7 @@
       ctx.font = "bold 13px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(`GEARS FROZEN · ${gearFreezeTimer.toFixed(1)}s`, W / 2, 39);
+      ctx.fillText(`GEARS FROZEN · ${gearFreezeTimer.toFixed(1)}s  (${shutterActivationCount % 3}/3)`, W / 2, 39);
       ctx.restore();
     } else if (gateUnlockedToast > 0) {
       ctx.save();
