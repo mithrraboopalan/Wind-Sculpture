@@ -384,26 +384,26 @@
       platforms: [
         { x: 0, y: 650, w: 1280, h: 70, kind: "floor" },
         // Outer orbital rings (lower decks)
-        { x: 80, y: 550, w: 155, h: 22, kind: "brass" },
-        { x: 315, y: 495, w: 160, h: 22, kind: "conveyor", beltSpeed: 135 },
-        { x: 805, y: 495, w: 160, h: 22, kind: "conveyor", beltSpeed: -135 },
-        { x: 1045, y: 550, w: 155, h: 22, kind: "brass" },
+        { x: 80, y: 550, w: 145, h: 22, kind: "brass" },
+        { x: 320, y: 495, w: 145, h: 22, kind: "conveyor", beltSpeed: 145 },
+        { x: 815, y: 495, w: 145, h: 22, kind: "conveyor", beltSpeed: -145 },
+        { x: 1055, y: 550, w: 145, h: 22, kind: "brass" },
         // Mid celestial catwalks
-        { x: 110, y: 345, w: 165, h: 22, kind: "conveyor", beltSpeed: 130 },
-        { x: 1005, y: 345, w: 165, h: 22, kind: "conveyor", beltSpeed: -130 },
-        // Upper foundry balconies
-        { x: 340, y: 255, w: 145, h: 22, kind: "brass" },
-        { x: 795, y: 255, w: 145, h: 22, kind: "brass" },
-        // Summit Exit Gate platform
-        { x: 555, y: 168, w: 170, h: 26, kind: "brass" },
-        // Dual celestial lifts
+        { x: 115, y: 345, w: 145, h: 22, kind: "conveyor", beltSpeed: 140 },
+        { x: 1020, y: 345, w: 145, h: 22, kind: "conveyor", beltSpeed: -140 },
+        // Narrow upper foundry balconies (final obstacle sequence)
+        { x: 345, y: 255, w: 112, h: 22, kind: "brass" },
+        { x: 823, y: 255, w: 112, h: 22, kind: "brass" },
+        // Compact summit Exit Gate platform
+        { x: 565, y: 168, w: 150, h: 26, kind: "brass" },
+        // Dual narrow, fast celestial lifts (limited safe boarding windows)
         {
-          x: 205, y: 440, w: 96, h: 20, kind: "lift",
-          baseY: 440, ampY: 75, speed: 1.45, phase: 0, prevY: 440,
+          x: 208, y: 440, w: 78, h: 20, kind: "lift",
+          baseY: 438, ampY: 86, speed: 1.75, phase: 0, prevY: 440,
         },
         {
-          x: 979, y: 440, w: 96, h: 20, kind: "lift",
-          baseY: 440, ampY: 75, speed: 1.45, phase: Math.PI, prevY: 440,
+          x: 994, y: 440, w: 78, h: 20, kind: "lift",
+          baseY: 438, ampY: 86, speed: 1.75, phase: Math.PI, prevY: 440,
         },
       ],
       rotatingGears: [
