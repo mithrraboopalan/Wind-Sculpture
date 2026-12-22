@@ -148,21 +148,21 @@
       goal: { x: 1095, y: 145, w: 92, h: 100 },
       platforms: [
         { x: 0, y: 650, w: 1280, h: 70, kind: "floor" },
-        { x: 90, y: 540, w: 200, h: 24, kind: "wood" },
-        { x: 350, y: 455, w: 220, h: 22, kind: "conveyor", beltSpeed: 105 },
-        { x: 110, y: 345, w: 210, h: 22, kind: "wood" },
-        { x: 430, y: 295, w: 250, h: 22, kind: "conveyor", beltSpeed: -105 },
-        { x: 760, y: 495, w: 180, h: 22, kind: "wood" },
-        { x: 970, y: 245, w: 260, h: 26, kind: "brass" },
+        { x: 75, y: 540, w: 170, h: 24, kind: "wood" },
+        { x: 355, y: 455, w: 185, h: 22, kind: "conveyor", beltSpeed: 105 },
+        { x: 100, y: 345, w: 175, h: 22, kind: "wood" },
+        { x: 435, y: 295, w: 205, h: 22, kind: "conveyor", beltSpeed: -105 },
+        { x: 775, y: 495, w: 150, h: 22, kind: "wood" },
+        { x: 995, y: 245, w: 235, h: 26, kind: "brass" },
         {
-          x: 785, y: 350, w: 145, h: 20, kind: "lift",
-          baseY: 365, ampY: 78, speed: 1.15, phase: 0, prevY: 350,
+          x: 790, y: 350, w: 125, h: 20, kind: "lift",
+          baseY: 365, ampY: 82, speed: 1.25, phase: 0, prevY: 350,
         },
       ],
       rotatingGears: [
-        { x: 325, y: 555, r: 40, teeth: 10, speed: 0.42, spoke: 5, angle: 0 },
-        { x: 730, y: 285, r: 42, teeth: 10, speed: -0.36, spoke: 5, angle: 0 },
-        { x: 960, y: 325, r: 36, teeth: 9, speed: 0.4, spoke: 4, angle: 0 },
+        { x: 315, y: 555, r: 40, teeth: 10, speed: 0.92, spoke: 5, angle: 0 },
+        { x: 725, y: 285, r: 42, teeth: 10, speed: -0.86, spoke: 5, angle: 0 },
+        { x: 960, y: 325, r: 36, teeth: 9, speed: 0.95, spoke: 4, angle: 0 },
       ],
       bgGears: [
         { x: 240, y: 230, r: 92, teeth: 14, speed: 0.32, color: "#7a5824", spoke: 5 },
@@ -199,33 +199,33 @@
       goal: { x: 85, y: 130, w: 92, h: 100 },
       platforms: [
         { x: 0, y: 650, w: 1280, h: 70, kind: "floor" },
-        // Lower-left to mid assembly steps
-        { x: 240, y: 555, w: 170, h: 22, kind: "conveyor", beltSpeed: 125 },
-        { x: 515, y: 495, w: 210, h: 22, kind: "conveyor", beltSpeed: -125 },
+        // Lower-left to mid assembly steps (wider boarding gaps)
+        { x: 235, y: 555, w: 145, h: 22, kind: "conveyor", beltSpeed: 125 },
+        { x: 525, y: 495, w: 175, h: 22, kind: "conveyor", beltSpeed: -125 },
         // Right factory balcony
-        { x: 810, y: 560, w: 200, h: 22, kind: "brass" },
+        { x: 825, y: 560, w: 165, h: 22, kind: "brass" },
         // Upper-right walkway after updraft
-        { x: 960, y: 280, w: 240, h: 22, kind: "conveyor", beltSpeed: -115 },
+        { x: 975, y: 280, w: 205, h: 22, kind: "conveyor", beltSpeed: -115 },
         // High central furnace bridge
-        { x: 465, y: 255, w: 260, h: 22, kind: "conveyor", beltSpeed: 115 },
+        { x: 475, y: 255, w: 215, h: 22, kind: "conveyor", beltSpeed: 115 },
         // Upper-left Exit Gate terrace
-        { x: 55, y: 230, w: 220, h: 26, kind: "brass" },
+        { x: 55, y: 230, w: 195, h: 26, kind: "brass" },
         // Moving gear-driven vertical lift (center-right)
         {
-          x: 790, y: 375, w: 145, h: 20, kind: "lift",
-          baseY: 385, ampY: 88, speed: 1.05, phase: 0.8, prevY: 375,
+          x: 795, y: 375, w: 120, h: 20, kind: "lift",
+          baseY: 385, ampY: 92, speed: 1.25, phase: 0.8, prevY: 375,
         },
         // Second moving lift (upper-left gap)
         {
-          x: 310, y: 340, w: 125, h: 20, kind: "lift",
-          baseY: 350, ampY: 70, speed: 1.25, phase: 2.1, prevY: 340,
+          x: 315, y: 340, w: 105, h: 20, kind: "lift",
+          baseY: 350, ampY: 74, speed: 1.4, phase: 2.1, prevY: 340,
         },
       ],
       rotatingGears: [
-        { x: 455, y: 570, r: 42, teeth: 10, speed: -0.44, spoke: 5, angle: 0 },
-        { x: 640, y: 380, r: 44, teeth: 12, speed: 0.36, spoke: 6, angle: 0 },
-        { x: 870, y: 265, r: 38, teeth: 9, speed: -0.4, spoke: 4, angle: 0 },
-        { x: 355, y: 220, r: 36, teeth: 9, speed: 0.42, spoke: 4, angle: 0 },
+        { x: 455, y: 570, r: 42, teeth: 10, speed: -1.05, spoke: 5, angle: 0 },
+        { x: 640, y: 380, r: 44, teeth: 12, speed: 0.92, spoke: 6, angle: 0 },
+        { x: 870, y: 265, r: 38, teeth: 9, speed: -1.0, spoke: 4, angle: 0 },
+        { x: 355, y: 220, r: 36, teeth: 9, speed: 1.08, spoke: 4, angle: 0 },
       ],
       bgGears: [
         { x: 180, y: 420, r: 100, teeth: 16, speed: 0.25, color: "#3d464f", spoke: 6 },
@@ -563,9 +563,9 @@
           if (!wasGrounded && player.vy > 220) sfxLand();
           player.vy = 0;
           player.grounded = true;
-          // Gentle tangential carry from the gear's slow rotation (paused when frozen)
+          // Tangential carry from the gear's rotation (paused when frozen)
           if (gearFreezeTimer <= 0) {
-            player.x += g.speed * g.r * 0.45 * dt;
+            player.x += g.speed * g.r * 0.65 * dt;
           }
         } else if (ny > 0.55 && player.vy < 0) {
           player.vy = 0;
